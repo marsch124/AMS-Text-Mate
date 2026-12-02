@@ -1,0 +1,38 @@
+name: AMSTextMate
+options:
+  bundleIdPrefix: com.schabbauer
+  deploymentTarget:
+    macOS: "15.0"
+  createIntermediateGroups: true
+targets:
+  AMSTextMate:
+    type: application
+    platform: macOS
+    sources:
+      - App/Sources
+    info:
+      path: App/Config/Info.plist
+      properties:
+        CFBundleDisplayName: AMS Text Mate
+        CFBundleShortVersionString: "0.0.1"
+        CFBundleVersion: "1"
+        LSUIElement: true
+        LSApplicationCategoryType: public.app-category.utilities
+    settings:
+      base:
+        PRODUCT_NAME: AMS Text Mate
+        PRODUCT_BUNDLE_IDENTIFIER: com.schabbauer.AMSTextMate
+        SWIFT_VERSION: "5.0"
+        MARKETING_VERSION: "0.0.1"
+        CURRENT_PROJECT_VERSION: "1"
+        CODE_SIGN_STYLE: Manual
+        CODE_SIGN_IDENTITY: Apple Development
+        DEVELOPMENT_TEAM: D24ENP83QQ
+        ENABLE_HARDENED_RUNTIME: NO
+schemes:
+  AMS Text Mate:
+    build:
+      targets:
+        AMSTextMate: all
+    run:
+      config: Release

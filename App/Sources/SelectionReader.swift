@@ -166,33 +166,45 @@ enum SelectionReader {
 
     // MARK: Copy, as the last way
 
-    /// Presses ⌘C for the app in front, reads what landed on the clipboard, and puts the old clipboard back.
-    static func readByCopy() -> String? {
-        let pb = NSPasteboard.general
-        let saved: [[(NSPasteboard.PasteboardType, Data)]] = (pb.pasteboardItems ?? []).map { item in
-            item.types.compactMap { t in item.data(forType: t).map { (t, $0) } }
-        }
-        let before = pb.changeCount
+    typealias Snapshot = [[(NSPasteboard.PasteboardType, Data)]]
+
+    /// Everything on the clipboard, to put back later.
+    static func snapshot(_ pb: NSPasteboard) -> Snapshot {
+        (pb.pasteboardItems ?? []).map { item in item.types.compactMap { t in item.data(forType: t).map { (t, $0) } } }
+    }
+
+    static func restore(_ saved: Snapshot, to pb: NSPasteboard) {
+        pb.clearContents()
+        guard !saved.isEmpty else { return }
+        pb.writeObjects(saved.map { pairs -> NSPasteboardItem in
+            let item = NSPasteboardItem()
+            for (t, d) in pairs { item.setData(d, forType: t) }
+            return item
+        })
+    }
+
+    /// Presses ⌘ and one key for the app in front, whatever keys the user is holding.
+    static func press(_ key: CGKeyCode) {
         let source = CGEventSource(stateID: .privateState)
         for down in [true, false] {
-            let e = CGEvent(keyboardEventSource: source, virtualKey: CGKeyCode(kVK_ANSI_C), keyDown: down)
+            let e = CGEvent(keyboardEventSource: source, virtualKey: key, keyDown: down)
             e?.flags = .maskCommand
             e?.post(tap: .cgAnnotatedSessionEventTap)
         }
+    }
+
+    /// Presses ⌘C for the app in front, reads what landed on the clipboard, and puts the old clipboard back.
+    static func readByCopy() -> String? {
+        let pb = NSPasteboard.general
+        let saved = snapshot(pb)
+        let before = pb.changeCount
+        press(CGKeyCode(kVK_ANSI_C))
         let until = Date().addingTimeInterval(0.3)
         while pb.changeCount == before && Date() < until { usleep(10_000) }
         guard pb.changeCount != before else { return nil }
         usleep(25_000)
         let text = pb.string(forType: .string)
-        pb.clearContents()
-        if !saved.isEmpty {
-            let items = saved.map { pairs -> NSPasteboardItem in
-                let item = NSPasteboardItem()
-                for (t, d) in pairs { item.setData(d, forType: t) }
-                return item
-            }
-            pb.writeObjects(items)
-        }
+        restore(saved, to: pb)
         guard let text, !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return nil }
         return text
     }

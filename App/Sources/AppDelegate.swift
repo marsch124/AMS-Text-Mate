@@ -1,6 +1,7 @@
 import AppKit
 import SwiftUI
 import ApplicationServices
+import TextMateCore
 
 @main
 final class AppDelegate: NSObject, NSApplicationDelegate {
@@ -13,107 +14,86 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     static let bundleID = "com.schabbauer.AMSTextMate"
-    /// Apps where the bar never appears by itself (his picks, 2 Dec 2026).
-    static let stayAway: Set<String> = ["com.p5sys.jump.mac.viewer", "com.autodesk.fusion360", "com.apple.FinalCut", "com.apple.motionapp"]
-    static let stayAwayNames = ["Jump Desktop", "Fusion", "Final Cut", "Motion"]
 
-    private let proof = Proof()
+    private let model = AppModel.shared
     private let watcher = MouseWatcher()
-    private let bar = BarPanel()
+    private lazy var bar = BarController(model: model)
     private var hotKey: HotKey?
-    private var window: NSWindow?
     private var trustTimer: Timer?
-    /// Key presses older than this are our own ⌘C and must not close the bar.
-    private var ignoreKeysBefore: TimeInterval = 0
+    private var stage: NSWindow?
 
     func applicationDidFinishLaunching(_ note: Notification) {
-        proof.write("started \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?")")
+        if !AppModel.isDemo {
+            if KeeperJob.mustQuitForEarlierCopy() { NSApp.terminate(nil); return }
+            if Keeper.handsOver(wanted: KeeperJob.wanted, openedByKeeper: KeeperJob.openedByKeeper,
+                                plain: KeeperJob.plain, inApplications: KeeperJob.inApplications),
+               KeeperJob.handOver() { NSApp.terminate(nil); return }
+            if KeeperJob.wanted && KeeperJob.inApplications { _ = KeeperJob.writeFile() }
+        }
+        model.log("started \(AppModel.version) (\(AppModel.build))\(KeeperJob.openedByKeeper ? " · opened by the keeper" : "")")
+
         watcher.onMark = { [weak self] g, down, up in self?.marked(g, down: down, up: up) }
         watcher.onDismiss = { [weak self] why, time in
             guard let self else { return }
-            if why == "key" && time <= self.ignoreKeysBefore { return }
+            if why == "key" && time <= self.bar.ignoreKeysBefore { return }
             self.bar.hide()
         }
-        hotKey = HotKey { [weak self] in self?.keyPressed() }
         NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main) { [weak self] _ in
             self?.bar.hide()
         }
         let hooks = DistributedNotificationCenter.default()
-        hooks.addObserver(forName: .init("\(Self.bundleID).showSample"), object: nil, queue: .main) { [weak self] n in
-            self?.showSample(dark: (n.object as? String) == "dark")
+        let prefix = AppModel.isDemo ? "\(Self.bundleID).demo" : Self.bundleID
+        func hook(_ name: String, _ run: @escaping (String) -> Void) {
+            hooks.addObserver(forName: .init("\(prefix).\(name)"), object: nil, queue: .main) { n in run((n.object as? String) ?? "") }
         }
-        hooks.addObserver(forName: .init("\(Self.bundleID).readNow"), object: nil, queue: .main) { [weak self] _ in self?.keyPressed() }
-        hooks.addObserver(forName: .init("\(Self.bundleID).showWindow"), object: nil, queue: .main) { [weak self] _ in self?.showWindow() }
+        hook("stage") { [weak self] what in self?.showStage(what) }
+        hook("tap") { [weak self] id in self?.bar.act(id: id) }
+        hook("settings") { [weak self] page in guard let self else { return }; SettingsWindowController.show(model: self.model, page: page.isEmpty ? nil : page) }
+        hook("hide") { [weak self] _ in self?.bar.hide(); self?.stage?.orderOut(nil) }
+        hook("readNow") { [weak self] _ in self?.keyPressed() }
 
+        guard !AppModel.isDemo else {
+            model.trusted = true
+            if CommandLine.arguments.contains("-night") { NSApp.appearance = NSAppearance(named: .darkAqua) }
+            return
+        }
+        hotKey = HotKey { [weak self] in self?.keyPressed() }
         checkTrust(ask: true)
         trustTimer = Timer.scheduledTimer(withTimeInterval: 1.5, repeats: true) { [weak self] _ in self?.checkTrust(ask: false) }
-        if !proof.trusted || !CommandLine.arguments.contains("--quiet") { showWindow() }
+        // Opened by hand: show Settings. Opened by the keeper at login: stay quiet, unless the permission is missing.
+        if !model.trusted || !(KeeperJob.openedByKeeper || CommandLine.arguments.contains("--quiet")) {
+            SettingsWindowController.show(model: model, page: "general")
+        }
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
-        showWindow()
+        SettingsWindowController.show(model: model)
         return true
     }
+
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
 
     private func checkTrust(ask: Bool) {
         let ok = ask
             ? AXIsProcessTrustedWithOptions([kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary)
             : AXIsProcessTrusted()
-        if ok != proof.trusted {
-            proof.trusted = ok
-            proof.write("accessibility allowed: \(ok)")
+        if ok != model.trusted {
+            model.trusted = ok
+            model.log("accessibility allowed: \(ok)")
         }
         if ok { watcher.start() } else { watcher.stop() }
     }
 
-    private func showWindow() {
-        if window == nil {
-            let w = NSWindow(contentRect: .zero, styleMask: [.titled, .closable], backing: .buffered, defer: false)
-            w.title = "AMS Text Mate"
-            w.isReleasedWhenClosed = false
-            w.contentViewController = NSHostingController(rootView: ProofView(proof: proof) { NSApp.terminate(nil) })
-            w.center()
-            window = w
-        }
-        NSApp.activate(ignoringOtherApps: true)
-        window?.makeKeyAndOrderFront(nil)
-        window?.orderFrontRegardless()
-    }
-
     // MARK: Marked text
-
-    private func rows(for r: Reading) -> [BarRow] {
-        var out: [BarRow] = []
-        if r.editable {
-            out.append(BarRow(id: "uppercase", symbol: "characters.uppercase", word: "UPPER", group: 0))
-            out.append(BarRow(id: "lowercase", symbol: "characters.lowercase", word: "lower", group: 0))
-        }
-        out.append(BarRow(id: "search", symbol: "magnifyingglass", word: "Search", group: 1))
-        out.append(BarRow(id: "translate", symbol: "translate", word: "Translate", group: 1))
-        out.append(BarRow(id: "paragon", symbol: "tray.and.arrow.down", word: "PARAGON", group: 3))
-        out.append(BarRow(id: "calendar", symbol: "calendar.badge.plus", word: "Calendar", group: 3))
-        return out
-    }
-
-    private func staysAway(_ app: NSRunningApplication) -> Bool {
-        if app.bundleIdentifier == Bundle.main.bundleIdentifier { return true }
-        if let id = app.bundleIdentifier, Self.stayAway.contains(id) { return true }
-        let name = app.localizedName ?? ""
-        return Self.stayAwayNames.contains { name.localizedCaseInsensitiveContains($0) }
-    }
-
-    private func pointerRect(down: NSPoint, up: NSPoint) -> CGRect {
-        CGRect(x: min(down.x, up.x), y: min(down.y, up.y) - 9, width: max(abs(down.x - up.x), 1), height: abs(down.y - up.y) + 18)
-    }
 
     private func read(pid: pid_t, bundle: String, always: Bool) -> (Reading?, String) {
         let ax = SelectionReader.readAX(pid: pid)
-        if let r = ax.reading { return (r, "method=\(r.method) role=\(ax.role ?? "-") rect=\(r.rect == nil ? "pointer" : "ax") editable=\(r.editable)") }
+        if let r = ax.reading { return (r, "method=\(r.method) role=\(ax.role ?? "-") rect=\(r.rect == nil ? "none" : "ax") editable=\(r.editable)") }
         let miss = ax.miss ?? .unsupported
         var detail = "ax=\(miss.rawValue) role=\(ax.role ?? "-")"
         guard miss != .secure, always || SelectionReader.copyWorthTrying(miss: miss, role: ax.role) else { return (nil, detail) }
         let text = SelectionReader.readByCopy()
-        ignoreKeysBefore = ProcessInfo.processInfo.systemUptime
+        bar.ignoreKeysBefore = ProcessInfo.processInfo.systemUptime
         let how = SelectionReader.switchOn(pid: pid, bundle: bundle)
         detail += " copy=\(text == nil ? "empty" : "ok") switch=\(how)"
         guard let text else { return (nil, detail) }
@@ -121,54 +101,81 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func marked(_ gesture: MarkGesture, down: NSPoint, up: NSPoint) {
-        guard proof.on, let app = NSWorkspace.shared.frontmostApplication, !staysAway(app) else { return }
+        guard model.settings.barOn, let app = NSWorkspace.shared.frontmostApplication,
+              app.bundleIdentifier != Bundle.main.bundleIdentifier,
+              !model.settings.staysAway(bundleID: app.bundleIdentifier, name: app.localizedName) else { return }
         let bundle = app.bundleIdentifier ?? "?", name = app.localizedName ?? "?"
         if SelectionReader.secureTyping {
-            proof.write("\(name) | \(bundle) | \(gesture.rawValue) | skipped: secure typing is on")
+            model.log("\(name) | \(bundle) | \(gesture.rawValue) | skipped: secure typing is on")
             return
         }
         let started = Date()
         let (reading, detail) = read(pid: app.processIdentifier, bundle: bundle, always: false)
         let ms = Int(Date().timeIntervalSince(started) * 1000)
         guard let reading else {
-            proof.count(bundle: bundle, name: name, shown: false)
-            proof.write("\(name) | \(bundle) | \(gesture.rawValue) | MISSED | \(detail) | \(ms) ms")
+            model.log("\(name) | \(bundle) | \(gesture.rawValue) | MISSED | \(detail) | \(ms) ms")
             return
         }
         // A rectangle far from the pointer is not the marked text (some apps answer with nonsense).
-        var anchor = pointerRect(down: down, up: up)
+        var anchor = BarPlace.pointerAnchor(down: down, up: up)
         var from = "pointer"
-        if let r = reading.rect, r.insetBy(dx: -90, dy: -90).contains(up) { anchor = r; from = "ax" }
-        proof.count(bundle: bundle, name: name, shown: true)
-        proof.write("\(name) | \(bundle) | \(gesture.rawValue) | SHOWN | \(detail) | chars=\(reading.text.count) | place=\(from) | \(ms) ms")
-        show(reading, anchor: anchor)
+        if let r = reading.rect, BarPlace.believable(r, up: up) { anchor = r; from = "ax" }
+        let shown = bar.show(reading, anchor: anchor)
+        model.log("\(name) | \(bundle) | \(gesture.rawValue) | \(shown ? "SHOWN" : "NOTHING FITS") | \(detail) | chars=\(reading.text.count) | place=\(from) | \(ms) ms")
     }
 
     private func keyPressed() {
         guard let app = NSWorkspace.shared.frontmostApplication, app.bundleIdentifier != Bundle.main.bundleIdentifier else { return }
         let bundle = app.bundleIdentifier ?? "?", name = app.localizedName ?? "?"
-        if SelectionReader.secureTyping { proof.write("\(name) | \(bundle) | key | skipped: secure typing is on"); return }
+        if SelectionReader.secureTyping { model.log("\(name) | \(bundle) | key | skipped: secure typing is on"); NSSound.beep(); return }
         let (reading, detail) = read(pid: app.processIdentifier, bundle: bundle, always: true)
         let p = NSEvent.mouseLocation
-        guard let reading else { proof.write("\(name) | \(bundle) | key | MISSED | \(detail)"); NSSound.beep(); return }
-        proof.write("\(name) | \(bundle) | key | SHOWN | \(detail) | chars=\(reading.text.count)")
-        show(reading, anchor: reading.rect ?? CGRect(x: p.x, y: p.y - 9, width: 1, height: 18))
+        guard let reading else { model.log("\(name) | \(bundle) | key | MISSED | \(detail)"); NSSound.beep(); return }
+        let shown = bar.show(reading, anchor: reading.rect ?? CGRect(x: p.x, y: p.y - 9, width: 1, height: 18))
+        model.log("\(name) | \(bundle) | key | \(shown ? "SHOWN" : "NOTHING FITS") | \(detail) | chars=\(reading.text.count)")
     }
 
-    private func show(_ reading: Reading, anchor: CGRect, appearance: NSAppearance? = nil) {
-        let words = reading.text.trimmingCharacters(in: .whitespacesAndNewlines).replacingOccurrences(of: "\n", with: " ")
-        let note = "Proof · " + (words.count > 22 ? String(words.prefix(22)) + "…" : words)
-        bar.show(rows: rows(for: reading), note: note, anchor: anchor, appearance: appearance) { [weak self] row in
-            self?.proof.write("click | \(row.id)")
-            self?.bar.hide()
-        }
-    }
+    // MARK: A stage for pictures and checks: a small window with invented text and the list above it
 
-    /// For looking at the bar without marking anything: `showSample` (object "dark" for night).
-    private func showSample(dark: Bool) {
+    /// `what` = "<day|night>|<marked text>|<editable 1/0>".
+    private func showStage(_ what: String) {
+        let parts = what.components(separatedBy: "|")
+        let night = parts.first == "night"
+        let marked = parts.count > 1 && !parts[1].isEmpty ? parts[1] : "meet Karin on Thursday at 14:00"
+        let editable = parts.count > 2 ? parts[2] == "1" : true
+        let look = NSAppearance(named: night ? .darkAqua : .aqua)
+        let size = NSSize(width: 460, height: 380)
         let screen = (NSScreen.main ?? NSScreen.screens[0]).visibleFrame
-        let anchor = CGRect(x: screen.midX - 110, y: screen.midY, width: 220, height: 18)
-        show(Reading(text: "meet Karin on Thursday at 14:00", rect: anchor, method: "sample", editable: true), anchor: anchor,
-             appearance: NSAppearance(named: dark ? .darkAqua : .aqua))
+        let frame = NSRect(x: screen.midX - size.width / 2, y: screen.midY - size.height / 2, width: size.width, height: size.height)
+        let w = stage ?? NSWindow(contentRect: frame, styleMask: [.borderless], backing: .buffered, defer: false)
+        w.isReleasedWhenClosed = false
+        w.level = .floating
+        w.appearance = look
+        w.contentView = NSHostingView(rootView: StageView(marked: marked))
+        w.setFrame(frame, display: true)
+        w.orderFrontRegardless()
+        stage = w
+        let width = (marked as NSString).size(withAttributes: [.font: NSFont.systemFont(ofSize: 15)]).width
+        let anchor = CGRect(x: frame.midX - width / 2, y: frame.minY + StageView.lineFromBottom, width: width, height: 20)
+        bar.show(Reading(text: marked, rect: anchor, method: "stage", editable: editable), anchor: anchor, appearance: look)
+    }
+}
+
+/// The invented page behind the list in pictures.
+struct StageView: View {
+    static let lineFromBottom: CGFloat = 46
+    let marked: String
+    var body: some View {
+        VStack(spacing: 6) {
+            Spacer()
+            Text(marked).font(.system(size: 15)).padding(.vertical, 1)
+                .background(Color(nsColor: .selectedTextBackgroundColor))
+                .frame(height: 20)
+            Text("An invented note, to show the list.").font(.system(size: 12)).foregroundStyle(.secondary)
+                .frame(height: 16)
+        }
+        .padding(.bottom, Self.lineFromBottom - 22)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Color(nsColor: .textBackgroundColor))
     }
 }

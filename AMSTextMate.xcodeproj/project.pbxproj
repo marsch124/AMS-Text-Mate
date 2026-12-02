@@ -7,34 +7,84 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		0B90F596F728E686E476C5B5 /* guide-answers-night.png in Resources */ = {isa = PBXBuildFile; fileRef = 2B9A78681427E67FEBD89ADC /* guide-answers-night.png */; };
+		104994E022BB8F0119CABA39 /* guide-general-day.png in Resources */ = {isa = PBXBuildFile; fileRef = 523BEBA59C5283E7ECB19E94 /* guide-general-day.png */; };
 		1522F51CB08E8A78D2ACEC10 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = C68ABA783E2EC25748020F7B /* AppDelegate.swift */; };
+		1FDE0797E22011CB8D18A956 /* guide-buttons-night.png in Resources */ = {isa = PBXBuildFile; fileRef = 7C5F271150553AEC680A94CA /* guide-buttons-night.png */; };
 		3AFF8F5E032EAFF820684995 /* BarPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5AE79A2E9577960B43984AE2 /* BarPanel.swift */; };
+		4642442AFF785F89B2329850 /* AppIcon.icns in Resources */ = {isa = PBXBuildFile; fileRef = 31DF908ADE676F4D3A1FEFB9 /* AppIcon.icns */; };
+		50F3CB1F74D595EEA7C854DC /* TextMateCore in Frameworks */ = {isa = PBXBuildFile; productRef = 7C8D4E46BBFF1DAF7E8566B8 /* TextMateCore */; };
 		58C4A0DD2469910570AC50E9 /* HotKey.swift in Sources */ = {isa = PBXBuildFile; fileRef = 135E3AC02320505D9F8C754B /* HotKey.swift */; };
-		A866E8C56B0510BB899626A4 /* Proof.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6A6506B1000919833A432B73 /* Proof.swift */; };
+		5A269E37B06641F495F0AC4B /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7BB0B44128ED7B7ED2ABE626 /* SettingsView.swift */; };
+		787F46A96F808F6AB2861601 /* BarController.swift in Sources */ = {isa = PBXBuildFile; fileRef = E2F2F5E8C813F282637C2208 /* BarController.swift */; };
+		8124B3C19421F3A20B3D85D8 /* guide-list-day.png in Resources */ = {isa = PBXBuildFile; fileRef = 82E81377B55C42FF55999D7E /* guide-list-day.png */; };
+		8A7C4CAD7E749D53F9A78009 /* guide-list-night.png in Resources */ = {isa = PBXBuildFile; fileRef = A4C26CA5F7404435C6FB2DE6 /* guide-list-night.png */; };
+		9010DAC7C392704C0A63C859 /* guide-buttons-day.png in Resources */ = {isa = PBXBuildFile; fileRef = 3DCF053ED813A999A0D4897F /* guide-buttons-day.png */; };
+		989BD8C2E97B46B82321ABB7 /* guide-answers-day.png in Resources */ = {isa = PBXBuildFile; fileRef = 01379FE1A3F77B799E27F463 /* guide-answers-day.png */; };
+		A7AC0787C8E33C9BD1A94C35 /* guide-general-night.png in Resources */ = {isa = PBXBuildFile; fileRef = 97984087377E900255EF7A74 /* guide-general-night.png */; };
+		AC01EC4E0482AF029210DA62 /* Keeper.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4EC4AA0F1E31BBD122B73E7 /* Keeper.swift */; };
+		B40B88AEFE60D7A241ABE1A8 /* Guide.swift in Sources */ = {isa = PBXBuildFile; fileRef = ACE76A8790083C5AEBFE5B54 /* Guide.swift */; };
 		C357190C07968322C6F0C44E /* SelectionReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3E637ADE58E2B3AE42AFD5E /* SelectionReader.swift */; };
+		C6B67F1C518E8BFDE1FE7C3E /* guide-apps-night.png in Resources */ = {isa = PBXBuildFile; fileRef = 086960A94BC96C64AD26EF1B /* guide-apps-night.png */; };
+		CDBE379E5010C37D91C3A2CB /* AppModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 414F25A33839FB7A95D8705A /* AppModel.swift */; };
+		D08B4A7284D876E438FFB678 /* guide-apps-day.png in Resources */ = {isa = PBXBuildFile; fileRef = 060F681E8ABD2DCD9CF71956 /* guide-apps-day.png */; };
+		E1181604782CEC14893027BC /* Palette.swift in Sources */ = {isa = PBXBuildFile; fileRef = B426C8B5FD7185C241F0440E /* Palette.swift */; };
 		EE0F7C0BF7A9934C6350CBAD /* MouseWatcher.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D6D2BA3E8FC51E872690DB4 /* MouseWatcher.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
+		01379FE1A3F77B799E27F463 /* guide-answers-day.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "guide-answers-day.png"; sourceTree = "<group>"; };
+		060F681E8ABD2DCD9CF71956 /* guide-apps-day.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "guide-apps-day.png"; sourceTree = "<group>"; };
+		086960A94BC96C64AD26EF1B /* guide-apps-night.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "guide-apps-night.png"; sourceTree = "<group>"; };
 		0D6D2BA3E8FC51E872690DB4 /* MouseWatcher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MouseWatcher.swift; sourceTree = "<group>"; };
 		0F679D44A110F4BD2AE59E45 /* AMSTextMate.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = AMSTextMate.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		135E3AC02320505D9F8C754B /* HotKey.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HotKey.swift; sourceTree = "<group>"; };
+		2B9A78681427E67FEBD89ADC /* guide-answers-night.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "guide-answers-night.png"; sourceTree = "<group>"; };
+		31DF908ADE676F4D3A1FEFB9 /* AppIcon.icns */ = {isa = PBXFileReference; lastKnownFileType = image.icns; path = AppIcon.icns; sourceTree = "<group>"; };
+		3DCF053ED813A999A0D4897F /* guide-buttons-day.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "guide-buttons-day.png"; sourceTree = "<group>"; };
+		414F25A33839FB7A95D8705A /* AppModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModel.swift; sourceTree = "<group>"; };
+		523BEBA59C5283E7ECB19E94 /* guide-general-day.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "guide-general-day.png"; sourceTree = "<group>"; };
 		5AE79A2E9577960B43984AE2 /* BarPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BarPanel.swift; sourceTree = "<group>"; };
-		6A6506B1000919833A432B73 /* Proof.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Proof.swift; sourceTree = "<group>"; };
+		7BB0B44128ED7B7ED2ABE626 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		7C5F271150553AEC680A94CA /* guide-buttons-night.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "guide-buttons-night.png"; sourceTree = "<group>"; };
+		82E81377B55C42FF55999D7E /* guide-list-day.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "guide-list-day.png"; sourceTree = "<group>"; };
+		97984087377E900255EF7A74 /* guide-general-night.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "guide-general-night.png"; sourceTree = "<group>"; };
+		A4C26CA5F7404435C6FB2DE6 /* guide-list-night.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "guide-list-night.png"; sourceTree = "<group>"; };
+		ACE76A8790083C5AEBFE5B54 /* Guide.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Guide.swift; sourceTree = "<group>"; };
+		B426C8B5FD7185C241F0440E /* Palette.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Palette.swift; sourceTree = "<group>"; };
+		BD493A18EF3FA8744667B7BF /* Core */ = {isa = PBXFileReference; lastKnownFileType = folder; name = Core; path = Core; sourceTree = SOURCE_ROOT; };
 		C3E637ADE58E2B3AE42AFD5E /* SelectionReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SelectionReader.swift; sourceTree = "<group>"; };
+		C4EC4AA0F1E31BBD122B73E7 /* Keeper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Keeper.swift; sourceTree = "<group>"; };
 		C68ABA783E2EC25748020F7B /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
+		E2F2F5E8C813F282637C2208 /* BarController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BarController.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		5A3F77937376A52CE44B15C3 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				50F3CB1F74D595EEA7C854DC /* TextMateCore in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
 		18A57EC623033BBF212C30F7 /* Sources */ = {
 			isa = PBXGroup;
 			children = (
 				C68ABA783E2EC25748020F7B /* AppDelegate.swift */,
+				414F25A33839FB7A95D8705A /* AppModel.swift */,
+				E2F2F5E8C813F282637C2208 /* BarController.swift */,
 				5AE79A2E9577960B43984AE2 /* BarPanel.swift */,
+				ACE76A8790083C5AEBFE5B54 /* Guide.swift */,
 				135E3AC02320505D9F8C754B /* HotKey.swift */,
+				C4EC4AA0F1E31BBD122B73E7 /* Keeper.swift */,
 				0D6D2BA3E8FC51E872690DB4 /* MouseWatcher.swift */,
-				6A6506B1000919833A432B73 /* Proof.swift */,
+				B426C8B5FD7185C241F0440E /* Palette.swift */,
 				C3E637ADE58E2B3AE42AFD5E /* SelectionReader.swift */,
+				7BB0B44128ED7B7ED2ABE626 /* SettingsView.swift */,
 			);
 			path = Sources;
 			sourceTree = "<group>";
@@ -42,9 +92,35 @@
 		3DC9388F214624FFBFDB29F9 /* App */ = {
 			isa = PBXGroup;
 			children = (
+				7B5268729F20BD3B6989F025 /* Resources */,
 				18A57EC623033BBF212C30F7 /* Sources */,
 			);
 			path = App;
+			sourceTree = "<group>";
+		};
+		52367A0CA3B40F18DD3C98E3 /* Packages */ = {
+			isa = PBXGroup;
+			children = (
+				BD493A18EF3FA8744667B7BF /* Core */,
+			);
+			name = Packages;
+			sourceTree = "<group>";
+		};
+		6C5FDC657CD8B95B8D9858EA /* Guide */ = {
+			isa = PBXGroup;
+			children = (
+				01379FE1A3F77B799E27F463 /* guide-answers-day.png */,
+				2B9A78681427E67FEBD89ADC /* guide-answers-night.png */,
+				060F681E8ABD2DCD9CF71956 /* guide-apps-day.png */,
+				086960A94BC96C64AD26EF1B /* guide-apps-night.png */,
+				3DCF053ED813A999A0D4897F /* guide-buttons-day.png */,
+				7C5F271150553AEC680A94CA /* guide-buttons-night.png */,
+				523BEBA59C5283E7ECB19E94 /* guide-general-day.png */,
+				97984087377E900255EF7A74 /* guide-general-night.png */,
+				82E81377B55C42FF55999D7E /* guide-list-day.png */,
+				A4C26CA5F7404435C6FB2DE6 /* guide-list-night.png */,
+			);
+			path = Guide;
 			sourceTree = "<group>";
 		};
 		7004F0BCAB686C9CC75951ED /* Products */ = {
@@ -55,10 +131,20 @@
 			name = Products;
 			sourceTree = "<group>";
 		};
+		7B5268729F20BD3B6989F025 /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				31DF908ADE676F4D3A1FEFB9 /* AppIcon.icns */,
+				6C5FDC657CD8B95B8D9858EA /* Guide */,
+			);
+			path = Resources;
+			sourceTree = "<group>";
+		};
 		C71C2B6BB2BB96678A01AD7D = {
 			isa = PBXGroup;
 			children = (
 				3DC9388F214624FFBFDB29F9 /* App */,
+				52367A0CA3B40F18DD3C98E3 /* Packages */,
 				7004F0BCAB686C9CC75951ED /* Products */,
 			);
 			sourceTree = "<group>";
@@ -71,6 +157,8 @@
 			buildConfigurationList = 64A0DA47B3B2BDC623BB1123 /* Build configuration list for PBXNativeTarget "AMSTextMate" */;
 			buildPhases = (
 				023F2685676D6020DC0B65C9 /* Sources */,
+				137AFF12DCA26BE25B4AAED9 /* Resources */,
+				5A3F77937376A52CE44B15C3 /* Frameworks */,
 			);
 			buildRules = (
 			);
@@ -78,6 +166,7 @@
 			);
 			name = AMSTextMate;
 			packageProductDependencies = (
+				7C8D4E46BBFF1DAF7E8566B8 /* TextMateCore */,
 			);
 			productName = AMSTextMate;
 			productReference = 0F679D44A110F4BD2AE59E45 /* AMSTextMate.app */;
@@ -107,6 +196,9 @@
 			);
 			mainGroup = C71C2B6BB2BB96678A01AD7D;
 			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				51C653F9EA9708969DFDE1A5 /* XCLocalSwiftPackageReference "Core" */,
+			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 7004F0BCAB686C9CC75951ED /* Products */;
 			projectDirPath = "";
@@ -117,17 +209,43 @@
 		};
 /* End PBXProject section */
 
+/* Begin PBXResourcesBuildPhase section */
+		137AFF12DCA26BE25B4AAED9 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				4642442AFF785F89B2329850 /* AppIcon.icns in Resources */,
+				989BD8C2E97B46B82321ABB7 /* guide-answers-day.png in Resources */,
+				0B90F596F728E686E476C5B5 /* guide-answers-night.png in Resources */,
+				D08B4A7284D876E438FFB678 /* guide-apps-day.png in Resources */,
+				C6B67F1C518E8BFDE1FE7C3E /* guide-apps-night.png in Resources */,
+				9010DAC7C392704C0A63C859 /* guide-buttons-day.png in Resources */,
+				1FDE0797E22011CB8D18A956 /* guide-buttons-night.png in Resources */,
+				104994E022BB8F0119CABA39 /* guide-general-day.png in Resources */,
+				A7AC0787C8E33C9BD1A94C35 /* guide-general-night.png in Resources */,
+				8124B3C19421F3A20B3D85D8 /* guide-list-day.png in Resources */,
+				8A7C4CAD7E749D53F9A78009 /* guide-list-night.png in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
 /* Begin PBXSourcesBuildPhase section */
 		023F2685676D6020DC0B65C9 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
 				1522F51CB08E8A78D2ACEC10 /* AppDelegate.swift in Sources */,
+				CDBE379E5010C37D91C3A2CB /* AppModel.swift in Sources */,
+				787F46A96F808F6AB2861601 /* BarController.swift in Sources */,
 				3AFF8F5E032EAFF820684995 /* BarPanel.swift in Sources */,
+				B40B88AEFE60D7A241ABE1A8 /* Guide.swift in Sources */,
 				58C4A0DD2469910570AC50E9 /* HotKey.swift in Sources */,
+				AC01EC4E0482AF029210DA62 /* Keeper.swift in Sources */,
 				EE0F7C0BF7A9934C6350CBAD /* MouseWatcher.swift in Sources */,
-				A866E8C56B0510BB899626A4 /* Proof.swift in Sources */,
+				E1181604782CEC14893027BC /* Palette.swift in Sources */,
 				C357190C07968322C6F0C44E /* SelectionReader.swift in Sources */,
+				5A269E37B06641F495F0AC4B /* SettingsView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -212,7 +330,7 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MARKETING_VERSION = 0.0.1;
+				MARKETING_VERSION = 0.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.schabbauer.AMSTextMate;
 				PRODUCT_NAME = "AMS Text Mate";
 				SDKROOT = macosx;
@@ -235,7 +353,7 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MARKETING_VERSION = 0.0.1;
+				MARKETING_VERSION = 0.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.schabbauer.AMSTextMate;
 				PRODUCT_NAME = "AMS Text Mate";
 				SDKROOT = macosx;
@@ -321,6 +439,20 @@
 			defaultConfigurationName = Debug;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		51C653F9EA9708969DFDE1A5 /* XCLocalSwiftPackageReference "Core" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Core;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		7C8D4E46BBFF1DAF7E8566B8 /* TextMateCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = TextMateCore;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = 76F4A11D9FEB4149151B4049 /* Project object */;
 }

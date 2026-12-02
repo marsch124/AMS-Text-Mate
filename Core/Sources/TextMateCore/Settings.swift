@@ -1,0 +1,74 @@
+import Foundation
+
+/// An app where the list never appears by itself.
+public struct AwayApp: Codable, Equatable, Identifiable, Sendable {
+    /// The app's bundle identifier.
+    public var id: String
+    public var name: String
+    public init(id: String, name: String) { self.id = id; self.name = name }
+}
+
+/// Everything the user can set. Reading is tolerant: a missing or unknown part falls back to the fresh value.
+public struct TextMateSettings: Codable, Equatable, Sendable {
+    /// The list appears by itself after marking text with the mouse.
+    public var barOn: Bool
+    /// Every button once, in the user's order.
+    public var order: [ButtonID]
+    /// Buttons that are switched off.
+    public var off: [ButtonID]
+    public var stayAway: [AwayApp]
+    public var openAtLogin: Bool
+
+    public static let freshAway: [AwayApp] = [
+        AwayApp(id: "com.p5sys.jump.mac.viewer", name: "Jump Desktop"),
+        AwayApp(id: "com.autodesk.fusion360", name: "Autodesk Fusion"),
+        AwayApp(id: "com.apple.FinalCut", name: "Final Cut Pro"),
+        AwayApp(id: "com.apple.motionapp", name: "Motion"),
+    ]
+    public static let fresh = TextMateSettings(barOn: true, order: ButtonID.allCases, off: [], stayAway: freshAway, openAtLogin: true)
+
+    public init(barOn: Bool, order: [ButtonID], off: [ButtonID], stayAway: [AwayApp], openAtLogin: Bool) {
+        self.barOn = barOn; self.order = order; self.off = off; self.stayAway = stayAway; self.openAtLogin = openAtLogin
+        normalise()
+    }
+
+    enum CodingKeys: String, CodingKey { case barOn, order, off, stayAway, openAtLogin }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        let f = Self.fresh
+        barOn = (try? c.decodeIfPresent(Bool.self, forKey: .barOn)) ?? f.barOn
+        // Unknown button names (from a newer version) are dropped, never an error.
+        let names = (try? c.decodeIfPresent([String].self, forKey: .order)) ?? nil
+        order = names.map { $0.compactMap(ButtonID.init(rawValue:)) } ?? f.order
+        let offNames = (try? c.decodeIfPresent([String].self, forKey: .off)) ?? nil
+        off = offNames.map { $0.compactMap(ButtonID.init(rawValue:)) } ?? []
+        stayAway = (try? c.decodeIfPresent([AwayApp].self, forKey: .stayAway)) ?? f.stayAway
+        openAtLogin = (try? c.decodeIfPresent(Bool.self, forKey: .openAtLogin)) ?? f.openAtLogin
+        normalise()
+    }
+
+    /// Every button exactly once in `order` (new buttons go to the end); `off` without doubles.
+    public mutating func normalise() {
+        var seen = Set<ButtonID>()
+        order = order.filter { seen.insert($0).inserted }
+        order += ButtonID.allCases.filter { !seen.contains($0) }
+        var seenOff = Set<ButtonID>()
+        off = off.filter { seenOff.insert($0).inserted }
+    }
+
+    /// The buttons that may show, in the user's order.
+    public var shown: [ButtonID] { order.filter { !off.contains($0) } }
+
+    /// True when the list must not appear by itself in this app.
+    public func staysAway(bundleID: String?, name: String?) -> Bool {
+        let n = (name ?? "").lowercased()
+        return stayAway.contains { a in
+            if let bundleID, !a.id.isEmpty, a.id.caseInsensitiveCompare(bundleID) == .orderedSame { return true }
+            let an = a.name.lowercased()
+            if an.isEmpty || n.isEmpty { return false }
+            if an == n { return true }
+            return an.count >= 6 && n.count >= 6 && (n.contains(an) || an.contains(n))
+        }
+    }
+}

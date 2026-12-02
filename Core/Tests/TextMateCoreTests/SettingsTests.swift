@@ -1,0 +1,53 @@
+import XCTest
+@testable import TextMateCore
+
+final class SettingsTests: XCTestCase {
+    func testSettings() throws {
+        // A file from an older or newer version: missing parts and unknown buttons never break reading.
+        let old = #"{"order":["search","hologram","paragon"],"off":["search","search"]}"#.data(using: .utf8)!
+        let s = try JSONDecoder().decode(TextMateSettings.self, from: old)
+        XCTAssertTrue(s.barOn)
+        XCTAssertEqual(s.order.count, ButtonID.allCases.count)
+        XCTAssertEqual(Array(s.order.prefix(2)), [.search, .paragon])
+        XCTAssertEqual(s.off, [.search])
+        XCTAssertFalse(s.shown.contains(.search))
+        XCTAssertEqual(s.stayAway, TextMateSettings.freshAway)
+        let again = try JSONDecoder().decode(TextMateSettings.self, from: JSONEncoder().encode(s))
+        XCTAssertEqual(again, s)
+        // Staying away: by identifier, by name, and by a name inside a longer name.
+        XCTAssertTrue(s.staysAway(bundleID: "com.apple.FinalCut", name: "Final Cut Pro"))
+        XCTAssertTrue(s.staysAway(bundleID: "com.example.other", name: "Autodesk Fusion 360"))
+        XCTAssertFalse(s.staysAway(bundleID: "com.apple.Notes", name: "Notes"))
+        XCTAssertFalse(s.staysAway(bundleID: nil, name: nil))
+    }
+
+    func testRates() {
+        let xml = #"<Cube><Cube time="2026-12-01"><Cube currency="USD" rate="1.10"/><Cube currency="SEK" rate="11.00"/></Cube></Cube>"#.data(using: .utf8)!
+        let r = Rates.parse(ecbXML: xml)
+        XCTAssertEqual(r["EUR"], 1)
+        XCTAssertEqual(Rates.sek(Money.Amount(value: 79, code: "EUR"), rates: r)!, 869, accuracy: 0.001)
+        XCTAssertEqual(Rates.sek(Money.Amount(value: 110, code: "USD"), rates: r)!, 1100, accuracy: 0.001)
+        XCTAssertNil(Rates.sek(Money.Amount(value: 5, code: "GBP"), rates: r))
+        XCTAssertTrue(Rates.parse(ecbXML: Data("nonsense".utf8)).isEmpty)
+    }
+}
+
+final class BarPlaceTests: XCTestCase {
+    func testBarPlace() {
+        let screen = CGRect(x: 0, y: 0, width: 1312, height: 820)
+        let size = CGSize(width: 186, height: 150)
+        // Room above: 6 points over the text, centred on it.
+        let a = BarPlace.origin(size: size, anchor: CGRect(x: 600, y: 400, width: 100, height: 18), screen: screen)
+        XCTAssertTrue(a.above)
+        XCTAssertEqual(a.origin, CGPoint(x: 557, y: 424))
+        // No room above: under the text.
+        let b = BarPlace.origin(size: size, anchor: CGRect(x: 600, y: 780, width: 100, height: 18), screen: screen)
+        XCTAssertFalse(b.above)
+        XCTAssertEqual(b.origin.y, 780 - 6 - 150)
+        // Never outside the screen's left edge.
+        XCTAssertEqual(BarPlace.origin(size: size, anchor: CGRect(x: 0, y: 300, width: 20, height: 18), screen: screen).origin.x, 6)
+        XCTAssertEqual(BarPlace.pointerAnchor(down: CGPoint(x: 300, y: 500), up: CGPoint(x: 420, y: 500)), CGRect(x: 300, y: 491, width: 120, height: 18))
+        XCTAssertTrue(BarPlace.believable(CGRect(x: 300, y: 491, width: 120, height: 18), up: CGPoint(x: 430, y: 500)))
+        XCTAssertFalse(BarPlace.believable(CGRect(x: 0, y: 0, width: 50, height: 18), up: CGPoint(x: 430, y: 500)))
+    }
+}

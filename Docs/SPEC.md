@@ -1,0 +1,157 @@
+# AMS Text Mate — specification
+
+Version 0.1, 2 December 2026. Native Mac app, Mac only. Written from the code.
+
+## 1. Purpose
+
+You mark text with the mouse in any app. A small list of buttons appears just above the marked text (below it when there is no room above). One click on a line acts on the marked text. The list shows only the buttons that fit the text.
+
+A personal app, built from the owner's picks of 2 December 2026. It replaces the part of PopClip that he uses and runs beside it; both lists appear until PopClip is switched off. It is installed straight onto the Mac, not through TestFlight, because it needs the Accessibility permission.
+
+## 2. How marking is noticed
+
+- Mouse-up after a drag of more than 5 points (measured from the mouse-down point).
+- A double-click (a word), a triple-click (a line), or a click with Shift held (click, then Shift-click).
+- After the mouse-up the app waits a short moment, so the app in front can settle its marking: 0.09 s after a drag, 0.14 s after a double-click, triple-click or Shift-click. If a new mouse-down came in the meantime, nothing happens.
+- Holding ⌘ at the mouse-up: the list stays away this one time.
+- The list goes away on: a mouse click anywhere (left, right or other button), any key press, a scroll of more than 2 points, and a switch to another app.
+- Key ⌃ ⌥ T brings the list for the marked text, also when the text was marked with the keyboard. With nothing marked the Mac beeps.
+
+## 3. How the marked text is read
+
+In this order; the first that gives text wins:
+
+1. **The Mac's accessibility (the focused element).** The app asks the app in front for its focused element and for the marked text and its range. A password field (secure text field) is never read, and the list stays away. Also away while the Mac's secure typing is on.
+2. **Text markers.** Web views and some apps give the marked text through a "text marker range" instead; the same is tried.
+3. **The web area above.** When the focus is a small thing inside a web page, up to 8 parents are tried for a web area that knows the marked text.
+4. **A quick copy, the last way.** Only when the above found nothing and the kind of element makes it worth trying (not a password field; not a plain text field that says "nothing is marked"). The app presses ⌘C for the app in front, waits up to 0.3 s for the clipboard to change, reads the text, and puts the old clipboard back (all its items and kinds). Used, for example, in the page area of Pages.
+
+Where the marked text sits (for placing the list) comes from the same reading. If the app does not say where the text is (Notion, Chrome, Obsidian, Claude, Spark), the list appears at the mouse pointer.
+
+**Whether the place is for typing** (the blue buttons only show where you can type): a text field, text area or combo box, or an element where the marked text can be replaced.
+
+**Electron and Chromium apps** keep their accessibility closed until asked. The app asks once per running app to open up (the "manual accessibility" switch; for Chromium browsers also the stronger "enhanced user interface" switch, never for other apps because it disturbs window movers). It takes effect from the next marking.
+
+Every call to the Mac's accessibility has a time limit of 0.3 s, so a slow app never hangs the list.
+
+**Where it cannot work:** apps that do not tell the Mac what is marked (Kindle, Apple Books, Adobe apps, another computer's screen in Jump Desktop).
+
+**The proof of 2 December 2026** showed the list in all 13 of the owner's apps: Safari, Google Chrome, AMS Mail Companion, Spark Mail, Notes, Drafts, Obsidian, PARAGON, Claude, Pages, Microsoft Word, Notion and Messages.
+
+## 4. The 15 buttons and their rules
+
+Buttons come in four colour groups; the list shows them in the user's order (Settings › Buttons), only those that are switched on and fit the text. Text that is empty or only spaces and lines gets no list.
+
+Words used below: a "letter" is any letter; "one word" is text that, with spaces and line ends cut off, holds no space inside.
+
+### Blue — Edit the text (only where you can type)
+
+| Button | Shows when | Does |
+|---|---|---|
+| Paste plain | typing place, and the clipboard holds text | pastes the clipboard without fonts and colours |
+| UPPER | typing place, text has a letter, and is not already all capitals | makes the text UPPER CASE in place |
+| lower | typing place, text has a letter, and is not already all small | makes the text lower case in place |
+| Sort lines | typing place, two or more lines that are not empty | sorts the lines A to Z |
+| Spelling | typing place, one word, and the Mac's spell check says it is misspelled | shows suggestions in the list; a click replaces the word |
+
+### Orange — Look it up
+
+| Button | Shows when | Does |
+|---|---|---|
+| Search | always | opens a Google search for the text in the browser (the text made one line) |
+| Open link | the text holds a web address (see 5.4) | opens each address found |
+| Translate | the text has a letter | shows the English translation in the list; a click copies it. Uses the Mac's own translation; the first time, the Mac may ask to download a language |
+| Dictionary | one word made only of letters, hyphens and apostrophes (with at least one letter) | opens the Mac's Dictionary on the word |
+| Reveal in Finder | the text looks like a path (5.5) and that file or folder exists | shows it in Finder |
+
+### Green — Work it out
+
+| Button | Shows when | Does |
+|---|---|---|
+| Calculate | the text is a sum (5.1) | the line shows "= 147"; a click copies the answer |
+| Convert | the text is a number and a unit (5.2) | the line shows e.g. "26.5 lb"; a click copies it |
+| In kronor | the text is an amount in a foreign currency (5.3) | the line shows the value, e.g. "869 kr"; a click copies it |
+
+For all three the answer stands in the list at once, a click copies only the answer, and the marked text stays as it is. After a click that copies, the line shows a tick and "Copied" for a moment.
+
+### Purple — Send it to
+
+| Button | Shows when | Does |
+|---|---|---|
+| PARAGON | always | puts the text into PARAGON's Inbox as one line (`amspara://capture?text=…&target=inbox`) |
+| Calendar | always | opens AMS Calendar Menu on "New event from text" (`amscalendarmenu://new?text=…`), e.g. "meet Karin on Thursday at 14:00"; needs AMS Calendar Menu 0.8 or newer |
+
+Text put in these two addresses is percent-encoded (letters, digits and `- . _ ~` stay). For PARAGON and Search, all line ends and runs of spaces become one space; for Calendar the text is only trimmed.
+
+The order of the buttons when nothing is changed is the order above (Paste plain first, Calendar last). The order is a list that always holds each button once; a button added by a later version goes to the end.
+
+## 5. Rules in detail
+
+### 5.1 Calculate (`Calc.swift`)
+- Signs: `+ - * / ^`, brackets, a percent sign after a number (divides by 100). Also × ÷ − – are read as * / - -.
+- A space before exactly three digits is a thousands separator (1 000). Decimal point or comma, but only with a digit after it.
+- It must hold at least one operator; a lone number is not a sum. Division by zero gives no answer.
+- Dates and phone numbers are not sums: text made only of digits joined by "-" is refused when a group of two or more digits starts with 0 (08-123), or when it looks like a date (2026-12-02).
+- The answer has up to 6 decimals, zeros at the end cut off.
+
+### 5.2 Convert (`Units.swift`)
+- Form: a number (decimal point or comma, may be negative), then a unit, spaces between allowed, capitals ignored.
+- Pairs: kg ↔ lb (also kgs, kilo, kilos; lbs, pound, pounds), g ↔ oz, km ↔ mi (mile, miles), m ↔ ft (foot, feet, ′), cm ↔ in (inch, inches, ″), °C ↔ °F (c, f also), litres ↔ US gallons (l, liter, litre, liters, litres; gal, gallon, gallons), km/h (kmh, kph) ↔ mph.
+- The answer has 1 decimal from 10 up, 2 below, zeros at the end cut off: 12 kg shows 26.5 lb.
+
+### 5.3 In kronor (`Money.swift`, `Rates.swift`)
+- Form: a symbol or code and an amount, or the amount and then the symbol or code. Symbols: € $ £ ¥ (and "kr"). Codes: EUR USD GBP JPY SEK NOK DKK CHF PLN CAD AUD (capitals not needed).
+- An amount in SEK gets no button (it is already in kronor).
+- Rates come from the European Central Bank, fetched once a day and kept on this Mac. Nothing about the user is sent.
+- The answer: whole kronor from 100 up, with a space between thousands ("869 kr"); below 100 two decimals with a comma.
+
+### 5.4 Open link (`Links.swift`)
+- The text is split at spaces and line ends; each piece is looked at on its own. Brackets and quotes at the start and punctuation at the end are cut off.
+- `http://` and `https://` addresses with a host count. Without them, the piece must look like a host: at least two parts joined by dots, letters, digits and hyphens only, a last part of 2 to 6 letters, and an optional port. Then `https://` is put in front.
+- Not links: pieces holding "@" in the host (mail addresses), `mailto:`, and a bare name ending like a file (such as notes.pdf or run.sh) with nothing after it and no "www." at the start.
+- Doubles are opened once.
+
+### 5.5 Reveal in Finder (`Paths.swift`)
+- The text (with outer quotes cut off) is one line and starts with `/` or `~/`. `~` is the home folder. It shows only when that file or folder exists.
+
+### 5.6 Where the words live
+- The button words, symbols and groups are kept in one place (`ButtonID.swift`).
+
+## 6. Where it stays away
+
+- In password fields, always. While the Mac's secure typing is on.
+- In the apps on the list in Settings › Apps. To start with: Jump Desktop, Autodesk Fusion, Final Cut Pro, Motion. An app on the list is matched by its bundle identifier, or by its name (equal names; or, when both names are at least 6 letters long, one name holding the other).
+- With the list switched off in Settings › General.
+- Holding ⌘ while marking (this one time).
+
+## 7. Settings and storage
+
+- No Dock icon and no menu bar icon (`LSUIElement`). Opening "AMS Text Mate" again while it runs (for example with Alfred) shows Settings.
+- Five pages: **General**, **Buttons**, **Apps**, **How it works**, **What's new**.
+- **General:** the list on or off; the key (⌃ ⌥ T); Open at login (on from the first start); a permission line (green tick: the Mac allows it; orange triangle: not yet, with a button to the Mac's Accessibility page); the version; Quit.
+- **Buttons:** each button with a switch (shows in the list or not) and a drag handle (three lines) to put them in the user's order; the four colour groups mark the buttons.
+- **Apps:** add an app (chosen from the Mac) or remove one.
+- **Permission:** System Settings › Privacy & Security › Accessibility › "AMS Text Mate" must be on. Without it the Mac does not tell which text is marked. The app asks again at the next start.
+- Settings file: `~/Library/Application Support/AMS Text Mate/settings.json`. Reading is tolerant: a missing part falls back to its fresh value; a button name from a newer version is dropped, never an error. Fresh values: list on, all 15 buttons on in the order above, the four apps above, Open at login on.
+- Diary: `~/Library/Logs/AMS Text Mate/diary.log`. One line per marking: the time, the app, the way of marking (drag, double-click, triple-click, Shift-click, key), the way the text was read (accessibility, text marker, web area, copy), and whether the list appeared or why not. The marked text is never written.
+- The app's own pictures for How it works are in `App/Resources/Guide/` as `<name>-day.png` and `<name>-night.png`; a missing picture simply does not show.
+
+## 8. How it works (the guide)
+
+Five parts, each one picture and a few one-sentence lines: The list (`guide-list`), Answers in the list (`guide-answers`), Buttons (`guide-buttons`), Apps where it stays away (`guide-apps`), Starting it and the permission (`guide-general`). Then "Signs in this app": blue, orange, green and purple symbols (what each group does), the answer line (a click copies), the tick with "Copied", the green tick and the orange triangle in Settings, the switch beside a button, and the three-line drag handle. A mark means one thing. The numbered circles are not used yet.
+
+## 9. Tests
+
+The rules live in the Core package and have data tests: `swift test --package-path Core` (seconds). They cover the fit rules, sums, units, money, links, paths, the outgoing addresses and the settings (including tolerant reading).
+
+## 10. Install
+
+`Tools/install.sh` copies the Release build from `build/Build/Products/Release/` to `~/Applications/AMS Text Mate.app`, quits a running copy first, opens the new one and checks that it runs. It is always signed with the same certificate, so the Mac keeps the Accessibility permission across installs.
+
+## 11. Not in 0.1
+
+- Press and hold for Paste (a pasting button that waits for a longer press).
+- A list of websites where it stays away.
+- A list of folders for the file buttons.
+- The owner's own buttons.
+- Left out by his choice: Copy, Paste, Cut, Drafts, Claude, Craft, Google Translate page, CamelCamelCamel.

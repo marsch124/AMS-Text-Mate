@@ -1,0 +1,352 @@
+import SwiftUI
+import AppKit
+import TextMateCore
+
+// "How it works" and "What's new" of AMS Text Mate. Everything to edit is in the lists of `GuideData`:
+// `parts` (one picture and a few one-sentence lines per part), `signs` and `releases` (newest first).
+// Pictures go in App/Resources/Guide/ as "<name>-day.png" and "<name>-night.png"; a missing picture simply does not show.
+
+enum Guide {
+    static var version: String {
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.1"
+    }
+    static var build: String {
+        Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "1"
+    }
+}
+
+/// Fixed colours for the guide (never teal or cyan). They change with day and night.
+private enum GuideColour {
+    private static func dynamic(day: NSColor, night: NSColor) -> Color {
+        Color(nsColor: NSColor(name: nil) { $0.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua ? night : day })
+    }
+    private static func rgb(_ r: Double, _ g: Double, _ b: Double) -> NSColor {
+        NSColor(srgbRed: r / 255, green: g / 255, blue: b / 255, alpha: 1)
+    }
+    static let guide = dynamic(day: rgb(88, 86, 214), night: rgb(125, 122, 255))      // indigo
+    static let news = dynamic(day: rgb(255, 45, 85), night: rgb(255, 100, 130))       // pink
+    static let green = dynamic(day: rgb(40, 160, 70), night: rgb(80, 205, 110))
+    static let amber = dynamic(day: rgb(220, 140, 0), night: rgb(255, 180, 40))
+    static let brown = dynamic(day: rgb(150, 100, 60), night: rgb(200, 150, 105))
+}
+
+// MARK: - The data
+
+/// One line under a picture: one short sentence. A number ties it to the numbered circle on the picture.
+struct GuideLine: Identifiable {
+    let id = UUID()
+    let number: Int?
+    let text: String
+    init(_ text: String) { number = nil; self.text = text }
+    init(_ number: Int, _ text: String) { self.number = number; self.text = text }
+}
+
+/// One part of "How it works".
+struct GuidePart: Identifiable {
+    var id: String { title }
+    let title: String
+    let symbol: String
+    let colour: Color
+    /// The picture's name: "<name>-day.png" and "<name>-night.png" in the app. nil = no picture.
+    let picture: String?
+    let lines: [GuideLine]
+    /// Numbered circles on the picture: number, and the place as 0…1 from the left and from the top.
+    var marks: [(number: Int, x: Double, y: Double)] = []
+}
+
+/// A sign in "Signs in this app".
+struct GuideSign: Identifiable {
+    enum Sample {
+        case symbol(String, Color)
+        case words(String, Color)
+        case capsule(String)
+        case dot(Color)
+    }
+    let id = UUID()
+    let sample: Sample
+    let meaning: String
+}
+
+/// One version in "What's new": small headings, each with plain-word bullets.
+struct Release: Identifiable {
+    var id: String { version }
+    let version: String
+    let date: String
+    let sections: [(heading: String, items: [String])]
+    var closing: String? = nil
+}
+
+enum GuideData {
+    static let parts: [GuidePart] = [
+        GuidePart(title: "The list", symbol: "list.bullet", colour: Palette.group(.edit), picture: "guide-list", lines: [
+            GuideLine("Mark text with the mouse in any app."),
+            GuideLine("A small list of buttons appears just above the marked text."),
+            GuideLine("One click on a line acts on the marked text."),
+            GuideLine("The list shows only the buttons that fit the text."),
+            GuideLine("It goes away when you click elsewhere, press a key, scroll or switch app."),
+            GuideLine("Press ⌃ ⌥ T to bring the list for the marked text, also after marking with the keyboard."),
+            GuideLine("Hold ⌘ while marking and the list stays away this one time."),
+        ]),
+        GuidePart(title: "Answers in the list", symbol: "equal.circle", colour: Palette.group(.workOut), picture: "guide-answers", lines: [
+            GuideLine("Mark 3*45+12 and the line says = 147."),
+            GuideLine("Mark 12 kg and the line says 26.5 lb."),
+            GuideLine("Mark €79 and the line shows its value in Swedish kronor."),
+            GuideLine("The answer stands in the list at once."),
+            GuideLine("A click on it copies the answer; your text stays as it is."),
+        ]),
+        GuidePart(title: "Buttons", symbol: "square.grid.2x2", colour: Palette.group(.sendTo), picture: "guide-buttons", lines: [
+            GuideLine("Settings › Buttons has all 15 buttons in four colours."),
+            GuideLine("The switch beside a button shows it in the list or not."),
+            GuideLine("Drag a line by its handle to put the buttons in your order."),
+        ]),
+        GuidePart(title: "Apps where it stays away", symbol: "nosign", colour: Palette.group(.lookUp), picture: "guide-apps", lines: [
+            GuideLine("Settings › Apps lists the apps where the list never appears."),
+            GuideLine("To start with: Jump Desktop, Autodesk Fusion, Final Cut Pro and Motion."),
+            GuideLine("Add an app, or remove one, as you like."),
+            GuideLine("It also stays away in password fields."),
+        ]),
+        GuidePart(title: "Starting it and the permission", symbol: "lock.shield", colour: GuideColour.brown, picture: "guide-general", lines: [
+            GuideLine("There is no Dock icon and no menu bar icon."),
+            GuideLine("Open AMS Text Mate again (for example with Alfred) to get Settings."),
+            GuideLine("Allow it once: System Settings › Privacy & Security › Accessibility › AMS Text Mate."),
+            GuideLine("Without that, the Mac does not tell it which text is marked."),
+            GuideLine("Settings › General switches the list on or off, and sets the key and Open at login."),
+        ]),
+        GuidePart(title: "Signs in this app", symbol: "signpost.right", colour: GuideColour.guide, picture: nil, lines: []),
+    ]
+
+    static let signs: [GuideSign] = [
+        GuideSign(sample: .symbol("textformat", Palette.group(.edit)), meaning: "Blue: a button that edits the text."),
+        GuideSign(sample: .symbol("magnifyingglass", Palette.group(.lookUp)), meaning: "Orange: a button that looks the text up."),
+        GuideSign(sample: .symbol("equal.circle", Palette.group(.workOut)), meaning: "Green: a button that works something out."),
+        GuideSign(sample: .symbol("tray.and.arrow.down", Palette.group(.sendTo)), meaning: "Purple: a button that sends the text to another app."),
+        GuideSign(sample: .words("= 147", .primary), meaning: "An answer line: a click copies the answer."),
+        GuideSign(sample: .symbol("checkmark", GuideColour.green), meaning: "A tick with \"Copied\" in the list: the answer is on the clipboard."),
+        GuideSign(sample: .symbol("checkmark.circle", GuideColour.green), meaning: "Green tick in Settings: the Mac allows the app."),
+        GuideSign(sample: .symbol("exclamationmark.triangle", GuideColour.amber), meaning: "Orange triangle: the Mac does not allow the app yet."),
+        GuideSign(sample: .words("On / Off", .secondary), meaning: "The switch beside a button: it shows in the list, or not."),
+        GuideSign(sample: .symbol("line.3.horizontal", .secondary), meaning: "Three lines: drag to put the buttons in your order."),
+    ]
+
+    /// Newest first. A new version goes at the top.
+    static let releases: [Release] = [
+        Release(version: "0.1", date: "2 December 2026", sections: [
+            ("The list", [
+                "Mark text with the mouse in any app: drag over words, double-click a word, triple-click a line, or click once and Shift-click.",
+                "A small list of buttons appears just above the marked text, or below it when there is no room above.",
+                "One click on a line acts on the marked text.",
+                "The list shows only the buttons that fit the text, so it is never long.",
+                "It goes away when you click somewhere else, press any key, scroll or switch to another app.",
+                "Press ⌃ ⌥ T to bring the list for the marked text, also when you marked it with the keyboard. If nothing is marked, the Mac beeps.",
+                "Hold ⌘ while marking and the list stays away this one time.",
+                "It never appears in password fields, and it stays away in the apps on your list (to start with: Jump Desktop, Autodesk Fusion, Final Cut Pro and Motion).",
+                "After a click that copies, the line shows a tick and \"Copied\" for a moment.",
+            ]),
+            ("The 15 buttons", [
+                "Blue, edit the text (only where you can type): Paste plain (pastes the clipboard without fonts and colours, only when the clipboard holds text), UPPER, lower, Sort lines (A to Z, needs two lines or more) and Spelling (for one misspelled word: shows suggestions, a click replaces the word).",
+                "Orange, look it up: Search (Google, in your browser), Open link (when the text holds a web address, also without https; opens each one), Translate, Dictionary (one word: opens the Mac's Dictionary) and Reveal in Finder (when the text is a file or folder path that exists).",
+                "Translate shows the English translation right in the list, and a click on it copies it. It uses the Mac's own translation; the first time, the Mac may ask to download a language.",
+                "Green, work it out: Calculate (3*45+12 shows = 147), Convert (12 kg shows 26.5 lb) and In kronor (€79 or 100 USD shows its value in Swedish kronor).",
+                "Convert knows kg and lb, g and oz, km and miles, m and ft, cm and inches, °C and °F, litres and US gallons, and km/h and mph.",
+                "In kronor uses the rates of the European Central Bank, fetched once a day. Nothing about you is sent.",
+                "For all three, the answer stands in the list at once, a click copies it, and your text stays as it is.",
+                "Purple, send it to: PARAGON (puts the text into PARAGON's Inbox as one line) and Calendar (opens AMS Calendar Menu on \"New event from text\"; needs AMS Calendar Menu 0.8 or newer).",
+            ]),
+            ("Settings", [
+                "There is no Dock icon and no menu bar icon. Open AMS Text Mate again (for example with Alfred) to get Settings.",
+                "Five pages: General, Buttons, Apps, How it works and What's new.",
+                "General: switch the list on or off, the key, Open at login, the line about the Mac's permission, the version and Quit.",
+                "Buttons: switch each button on or off, and drag them into your order.",
+                "Apps: add or remove apps where the list stays away.",
+            ]),
+            ("Good to know", [
+                "The Mac must allow it once: System Settings › Privacy & Security › Accessibility, then switch on AMS Text Mate. Without that it cannot see marked text.",
+                "It cannot work in apps that do not tell the Mac what is marked, for example Kindle, Apple Books, Adobe apps, or another computer's screen in Jump Desktop.",
+                "In some apps (Notion, Chrome, Obsidian, Claude, Spark) the Mac does not say where the marked text is. The list then appears at the mouse pointer.",
+                "In the page area of Pages, it makes a quick copy to read the text and puts your clipboard back right after.",
+                "It keeps a small diary on this Mac: which app, which way of marking, and whether the list appeared. It never keeps the marked text.",
+                "Your settings are kept in a file on this Mac.",
+                "It is for the Mac only and is installed straight onto the Mac, not through TestFlight.",
+                "It runs beside PopClip. Both lists appear until you switch PopClip off.",
+                "Built from your picks of 2 December: 15 of your 23 PopClip buttons. Left out by your choice: Copy, Paste, Cut, Drafts, Claude, Craft, Google Translate page and CamelCamelCamel.",
+            ]),
+        ], closing: "Not yet: press and hold for Paste, a list of websites, folders, and your own buttons."),
+    ]
+}
+
+// MARK: - Pictures
+
+private func guideImage(_ name: String, dark: Bool) -> NSImage? {
+    guard let url = Bundle.main.url(forResource: "\(name)-\(dark ? "night" : "day")", withExtension: "png") else { return nil }
+    return NSImage(contentsOf: url)
+}
+
+/// A picture of the real screen, rounded, with a hairline border and the numbered circles.
+private struct GuidePicture: View {
+    let part: GuidePart
+    let image: NSImage
+    var maxWidth: CGFloat = 560
+
+    var body: some View {
+        Image(nsImage: image)
+            .resizable().interpolation(.high).scaledToFit()
+            .frame(maxWidth: maxWidth)
+            .overlay(GeometryReader { box in
+                ForEach(part.marks, id: \.number) { mark in
+                    Text("\(mark.number)")
+                        .font(.caption.bold()).foregroundStyle(.white)
+                        .frame(width: 18, height: 18)
+                        .background(Circle().fill(part.colour))
+                        .position(x: box.size.width * mark.x, y: box.size.height * mark.y)
+                }
+            })
+            .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(Color.secondary.opacity(0.35), lineWidth: 0.5))
+    }
+}
+
+private struct BiggerPicture: View {
+    let part: GuidePart
+    let image: NSImage
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        VStack(spacing: 10) {
+            Label(part.title, systemImage: part.symbol).font(.headline).foregroundStyle(part.colour)
+            GuidePicture(part: part, image: image, maxWidth: 820)
+            Button { dismiss() } label: { Label("Done", systemImage: "checkmark").frame(minWidth: 84) }
+                .buttonStyle(.borderedProminent).tint(part.colour)
+                .keyboardShortcut(.defaultAction)
+                .accessibilityIdentifier("guideDone")
+        }
+        .padding(14)
+        .onExitCommand { dismiss() }
+    }
+}
+
+// MARK: - How it works
+
+struct HowItWorksView: View {
+    @Environment(\.colorScheme) private var scheme
+    @State private var enlarged: GuidePart?
+
+    private func image(for part: GuidePart) -> NSImage? {
+        part.picture.flatMap { guideImage($0, dark: scheme == .dark) }
+    }
+
+    /// The first part whose picture is really there: it carries the "Click the picture" line.
+    private var firstWithPicture: String? {
+        GuideData.parts.first { image(for: $0) != nil }?.id
+    }
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                Label("How it works", systemImage: "questionmark.circle")
+                    .font(.title3.bold()).foregroundStyle(GuideColour.guide)
+                ForEach(GuideData.parts) { part in
+                    partView(part)
+                }
+            }
+            .padding(12)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .sheet(item: $enlarged) { part in
+            if let picture = image(for: part) { BiggerPicture(part: part, image: picture) }
+        }
+    }
+
+    @ViewBuilder private func partView(_ part: GuidePart) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Label(part.title, systemImage: part.symbol).font(.headline).foregroundStyle(part.colour)
+            if let picture = image(for: part) {
+                Button { enlarged = part } label: { GuidePicture(part: part, image: picture) }
+                    .buttonStyle(.plain)
+                    .help("Click to see it bigger")
+                    .accessibilityIdentifier("guidePicture-\(part.picture ?? "")")
+                if part.id == firstWithPicture {
+                    Text("Click the picture to see it bigger.").font(.caption).foregroundStyle(.secondary)
+                }
+            }
+            if part.picture == nil && part.lines.isEmpty {
+                SignsGrid()
+            } else {
+                ForEach(part.lines) { line in
+                    HStack(alignment: .firstTextBaseline, spacing: 6) {
+                        if let n = line.number {
+                            Text("\(n)").font(.caption.bold()).foregroundStyle(.white)
+                                .frame(width: 18, height: 18)
+                                .background(Circle().fill(part.colour))
+                        }
+                        Text(line.text).font(.callout)
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// The signs, drawn for real, in two columns.
+private struct SignsGrid: View {
+    var body: some View {
+        LazyVGrid(columns: [GridItem(.flexible(), spacing: 14, alignment: .topLeading),
+                            GridItem(.flexible(), spacing: 14, alignment: .topLeading)],
+                  alignment: .leading, spacing: 6) {
+            ForEach(GuideData.signs) { sign in
+                HStack(alignment: .center, spacing: 8) {
+                    sample(sign.sample).frame(width: 64, alignment: .center)
+                    Text(sign.meaning).font(.callout).frame(maxWidth: .infinity, alignment: .leading)
+                }
+            }
+        }
+    }
+
+    @ViewBuilder private func sample(_ sample: GuideSign.Sample) -> some View {
+        switch sample {
+        case .symbol(let name, let colour):
+            Image(systemName: name).font(.title3).foregroundStyle(colour)
+        case .words(let text, let colour):
+            Text(text).font(.caption).foregroundStyle(colour).lineLimit(1)
+        case .capsule(let text):
+            Text(text).font(.caption.monospaced())
+                .padding(.horizontal, 5).padding(.vertical, 1)
+                .background(.quaternary, in: Capsule())
+        case .dot(let colour):
+            Circle().fill(colour).frame(width: 10, height: 10)
+        }
+    }
+}
+
+// MARK: - What's new
+
+struct WhatsNewView: View {
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                Label("What's new", systemImage: "sparkles")
+                    .font(.title3.bold()).foregroundStyle(GuideColour.news)
+                ForEach(GuideData.releases) { release in
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("\(release.version) — \(release.date)").font(.headline)
+                        ForEach(Array(release.sections.enumerated()), id: \.offset) { _, section in
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text(section.heading).font(.callout.bold()).foregroundStyle(GuideColour.news)
+                                ForEach(Array(section.items.enumerated()), id: \.offset) { _, item in
+                                    HStack(alignment: .firstTextBaseline, spacing: 6) {
+                                        Text("•").foregroundStyle(.secondary)
+                                        Text(item).font(.callout)
+                                    }
+                                }
+                            }
+                        }
+                        if let closing = release.closing {
+                            Text(closing).font(.callout).foregroundStyle(.secondary)
+                        }
+                    }
+                }
+            }
+            .padding(12)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+}

@@ -12,7 +12,25 @@ final class BarController {
     /// Key presses older than this are our own ⌘C or ⌘V and must not close the list.
     var ignoreKeysBefore: TimeInterval = 0
 
-    init(model: AppModel) { self.model = model }
+    private let numbers = NumberKeys()
+
+    init(model: AppModel) {
+        self.model = model
+        numbers.onNumber = { [weak self] n in self?.pick(number: n) }
+        numbers.onEscape = { [weak self] in self?.hide() }
+        panel.onShown = { [weak self] count in
+            guard let self else { return }
+            if count > 0 && !AppModel.isDemo { self.numbers.take(count: count) } else { self.numbers.release() }
+        }
+    }
+
+    /// Number key `n` picks the n-th line, as a click would.
+    func pick(number n: Int) {
+        let lines = panel.model.lines
+        guard panel.isVisible, n >= 1, n <= lines.count else { return }
+        model.log("key | number \(n)")
+        act(lines[n - 1])
+    }
 
     func hide() { panel.hide() }
 

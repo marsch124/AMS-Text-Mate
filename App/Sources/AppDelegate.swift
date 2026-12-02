@@ -34,6 +34,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         watcher.onMark = { [weak self] g, down, up in self?.marked(g, down: down, up: up) }
         watcher.onKeyMark = { [weak self] in self?.keyMarked() }
+        watcher.keysTaken = { [weak self] in self?.bar.panel.isVisible ?? false }
         watcher.onDismiss = { [weak self] why, time in
             guard let self else { return }
             if why == "key" && time <= self.bar.ignoreKeysBefore { return }
@@ -49,6 +50,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         hook("stage") { [weak self] what in self?.showStage(what) }
         hook("tap") { [weak self] id in self?.bar.act(id: id) }
+        hook("number") { [weak self] n in self?.bar.pick(number: Int(n) ?? 0) }
         hook("settings") { [weak self] page in guard let self else { return }; SettingsWindowController.show(model: self.model, page: page.isEmpty ? nil : page) }
         hook("hide") { [weak self] _ in self?.bar.hide(); self?.stage?.orderOut(nil) }
         hook("readNow") { [weak self] _ in self?.keyPressed() }

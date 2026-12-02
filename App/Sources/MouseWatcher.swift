@@ -14,6 +14,8 @@ final class MouseWatcher {
 
     /// Text was probably marked with the keyboard: Shift was let go after Shift + arrow keys.
     var onKeyMark: (() -> Void)?
+    /// True while the list holds the number keys.
+    var keysTaken: () -> Bool = { false }
 
     private var monitors: [Any] = []
     private var shiftMarking = false
@@ -37,6 +39,8 @@ final class MouseWatcher {
 
     private func key(_ e: NSEvent) {
         if e.type == .keyDown {
+            // 1–9 and Escape while the list is up belong to the list (they pick a line or close it).
+            if keysTaken() && NumberKeys.all.contains(e.keyCode) && e.modifierFlags.intersection([.command, .control, .option]).isEmpty { return }
             onDismiss?("key", e.timestamp)
             if e.modifierFlags.contains(.shift) && Self.moveKeys.contains(e.keyCode) { shiftMarking = true }
             else if !e.modifierFlags.contains(.shift) { shiftMarking = false }

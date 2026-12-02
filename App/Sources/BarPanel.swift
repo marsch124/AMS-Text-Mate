@@ -26,6 +26,8 @@ final class BarModel: ObservableObject {
     @Published var translation: TranslationSession.Configuration?
     var translateText = ""
     var tap: (BarLine) -> Void = { _ in }
+    /// The list came up with this many lines, or went away (0): the number keys follow it.
+    var shown: (Int) -> Void = { _ in }
     var resized: () -> Void = {}
 
     /// The list's height changed: fit the window once SwiftUI has laid the new lines out.
@@ -46,11 +48,11 @@ struct BarList: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            ForEach(model.lines) { line in
-                row(line)
+            ForEach(Array(model.lines.enumerated()), id: \.element.id) { i, line in
+                row(line, number: i < 9 ? i + 1 : nil)
             }
         }
-        .frame(width: 184).padding(.vertical, 5)
+        .frame(width: 204).padding(.vertical, 5)
         .background(RoundedRectangle(cornerRadius: 10).fill(Palette.plate))
         .overlay(RoundedRectangle(cornerRadius: 10).stroke(Palette.edge, lineWidth: 0.5))
         .padding(1)
@@ -71,7 +73,7 @@ struct BarList: View {
         }
     }
 
-    private func row(_ line: BarLine) -> some View {
+    private func row(_ line: BarLine, number: Int?) -> some View {
         let colour = Palette.group(line.button.group)
         return HStack(alignment: .firstTextBaseline, spacing: 8) {
             Group {
@@ -89,6 +91,14 @@ struct BarList: View {
                 Text(line.word).font(.system(size: 13)).foregroundStyle(.primary).lineLimit(1)
             }
             Spacer(minLength: 0)
+            if let number {
+                // Press this number to pick the line.
+                Text("\(number)").font(.system(size: 11, weight: .semibold).monospacedDigit())
+                    .foregroundStyle(.white)
+                    .frame(width: 17, height: 17)
+                    .background(Circle().fill(colour))
+                    .accessibilityIdentifier("bar.number.\(number)")
+            }
         }
         .padding(.vertical, 4).padding(.horizontal, 10)
         .frame(minHeight: 24)
@@ -117,7 +127,7 @@ final class BarPanel: NSPanel {
     private var growsUp = true
 
     init() {
-        super.init(contentRect: NSRect(x: 0, y: 0, width: 186, height: 100),
+        super.init(contentRect: NSRect(x: 0, y: 0, width: 206, height: 100),
                    styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: true)
         isFloatingPanel = true
         level = .popUpMenu
@@ -139,6 +149,8 @@ final class BarPanel: NSPanel {
 
     private var lastAnchor = CGRect.zero
     private var lastTap: (BarLine) -> Void = { _ in }
+    /// Told how many lines are up whenever the list comes up, changes or goes away (0).
+    var onShown: (Int) -> Void = { _ in }
 
     /// Other lines at the same marked text (spelling suggestions).
     func swap(lines: [BarLine]) {
@@ -163,6 +175,7 @@ final class BarPanel: NSPanel {
         setFrame(NSRect(origin: place.origin, size: size), display: true)
         invalidateShadow()
         orderFrontRegardless()
+        onShown(lines.count)
     }
 
     /// The list changed its height (an answer arrived): keep the edge next to the text where it is.
@@ -181,5 +194,8 @@ final class BarPanel: NSPanel {
         invalidateShadow()
     }
 
-    func hide() { if isVisible { orderOut(nil) } }
+    func hide() {
+        if isVisible { orderOut(nil) }
+        onShown(0)
+    }
 }

@@ -82,6 +82,7 @@ enum GuideData {
             GuideLine("Mark text with the mouse in any app."),
             GuideLine("A small list of buttons appears just above the marked text."),
             GuideLine("One click on a line acts on the marked text."),
+            GuideLine("Or press the number on the right of a line (1–9); Escape closes the list."),
             GuideLine("The list shows only the buttons that fit the text."),
             GuideLine("It goes away when you click elsewhere, press a key, scroll or switch app."),
             GuideLine("Press ⌃ ⌥ T to bring the list for the marked text, also after marking with the keyboard."),
@@ -121,6 +122,7 @@ enum GuideData {
         GuideSign(sample: .symbol("magnifyingglass", Palette.group(.lookUp)), meaning: "Orange: a button that looks the text up."),
         GuideSign(sample: .symbol("equal.circle", Palette.group(.workOut)), meaning: "Green: a button that works something out."),
         GuideSign(sample: .symbol("tray.and.arrow.down", Palette.group(.sendTo)), meaning: "Purple: a button that sends the text to another app."),
+        GuideSign(sample: .capsule("1"), meaning: "A number on the right of a line: press it to pick that line."),
         GuideSign(sample: .words("= 147", .primary), meaning: "An answer line: a click copies the answer."),
         GuideSign(sample: .symbol("checkmark", GuideColour.green), meaning: "A tick with \"Copied\" in the list: the answer is on the clipboard."),
         GuideSign(sample: .symbol("checkmark.circle", GuideColour.green), meaning: "Green tick in Settings: the Mac allows the app."),
@@ -131,6 +133,19 @@ enum GuideData {
 
     /// Newest first. A new version goes at the top.
     static let releases: [Release] = [
+        Release(version: "0.1.2", date: "2 December 2026", sections: [
+            ("New", [
+                "Every line in the list has a number on its right, 1 to 9, in the line's colour.",
+                "Press that number to pick the line, just like a click. The number is not typed into your text.",
+                "This works for spelling suggestions too: press 1 for the first suggestion.",
+                "Escape closes the list without doing anything.",
+                "The numbers work on the main keys and on a number pad.",
+            ]),
+            ("Changed", [
+                "While the list is showing, the keys 1 to 9 and Escape belong to the list. To type a number over the marked text, close the list first (click elsewhere) or type any other key.",
+                "The list is a little wider (204 points, was 184) to make room for the numbers.",
+            ]),
+        ]),
         Release(version: "0.1.1", date: "2 December 2026", sections: [
             ("Fixed", [
                 "Translate did not work on a single word or a short text: the Mac put up its own window asking for the language. Now AMS Text Mate works out the language itself.",

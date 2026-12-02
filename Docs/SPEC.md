@@ -15,6 +15,7 @@ A personal app, built from the owner's picks of 2 December 2026. It replaces the
 - After the mouse-up the app waits a short moment, so the app in front can settle its marking: 0.09 s after a drag, 0.14 s after a double-click, triple-click or Shift-click. If a new mouse-down came in the meantime, nothing happens.
 - Holding ⌘ at the mouse-up: the list stays away this one time.
 - The list goes away on: a mouse click anywhere (left, right or other button), any key press, a scroll of more than 2 points, and a switch to another app.
+- While the list shows, each line carries its place number 1–9 at the right (a small circle in the line's group colour). Pressing 1–9 (main keys or number pad, no ⌘/⌃/⌥) picks that line exactly as a click does; Escape closes the list. The keys are taken as system hot keys only while the list is up (`NumberKeys`, Carbon `RegisterEventHotKey`, ids 100 = Escape, 101–109 = 1–9), so they never reach the app in front; they are released when the list hides. Numbers beyond the line count are not taken. Lines past 9 have no number.
 - Key ⌃ ⌥ T brings the list for the marked text, also when the text was marked with the keyboard. With nothing marked the Mac beeps.
 
 ## 3. How the marked text is read
@@ -159,3 +160,6 @@ The rules live in the Core package and have data tests: `swift test --package-pa
 ## Changes in 0.1.1 (2 December 2026)
 - Translate: direction rule `TranslateWay` (Core), never lets the Mac guess the language (its own "choose a language" window came up for short texts), 8-second limit.
 - Keyboard marking: Shift + arrow keys (also Home, End, Page Up, Page Down), list appears 0.12 s after Shift is let go. Only accessibility is asked, never a copy. No place from the app → at the mouse pointer.
+
+## Changes in 0.1.2 (2 December 2026)
+- Number keys: lines numbered 1–9 at the right; press a number to pick, Escape closes. Taken only while the list is up. List width 184 → 204 pt. Demo hook `.demo.number <n>`.

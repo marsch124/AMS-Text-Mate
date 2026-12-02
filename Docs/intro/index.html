@@ -1,0 +1,623 @@
+<meta charset="utf-8">
+<title>AMS Text Mate Tour</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Figtree:wght@400;500;600&display=swap">
+<style>
+/* Layout: chapter rail on the left, coach + a pretend Mac on the right. Reusable tour engine: LESSONS + a small simulator.
+   Based on the AMS Fan Menu tour engine. Written for AMS Text Mate 0.1.3 (build 4). Update this tour in the release that changes a taught screen.
+   Every pretend-screen class starts with tm- so it can never clash with the engine's own classes. */
+:root {
+  --bg: #F6F4FA; --panel: #FFFFFF; --fg: #1E1A27; --muted: #655F72; --line: #E0DCE9;
+  --accent: #6B4DBC; --accent-soft: #ECE6F8; --good: #2F7D32; --good-soft: #E6F3E6; --warn: #A8431A;
+  --desk-a: #D3D0E4; --desk-b: #E9DDEB; --menubar: rgba(255,255,255,.8); --menubar-fg: #1B1B1D;
+  --win: #FFFFFF; --win-bar: #F1F1F3; --win-fg: #1B1B1D; --win-muted: #6F6F74; --card: rgba(0,0,0,.05); --shadow: 0 18px 40px rgba(30,26,39,.2);
+  --g-edit: #006BF2; --g-look: #D96B00; --g-work: #1A9433; --g-send: #8C40D9;
+  --p-general: #006BF2; --p-buttons: #8C40D9; --p-apps: #D96B00; --p-guide: #1A9433; --p-news: #D63B73;
+  --plate: #FFFFFF; --edge: #CCCCCC; --sel: #FBEFC0; --amber: #DC8C00;
+  --f-display: "Bricolage Grotesque", "Avenir Next", system-ui, sans-serif;
+  --f-body: "Figtree", -apple-system, "Segoe UI", sans-serif;
+  --f-mac: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg:#15121C; --panel:#201B2B; --fg:#EFEBF6; --muted:#A9A2B8; --line:#322B42;
+  --accent:#B8A3F5; --accent-soft:#2B2340; --good:#8FD18F; --good-soft:#1D3320; --warn:#F2A47F;
+  --desk-a:#221E31; --desk-b:#33283A; --menubar: rgba(28,28,32,.8); --menubar-fg:#F2F2F4;
+  --win:#27272B; --win-bar:#323237; --win-fg:#F2F2F4; --win-muted:#A5A5AD; --card: rgba(255,255,255,.07); --shadow: 0 18px 40px rgba(0,0,0,.55);
+  --g-edit:#4DA3FF; --g-look:#FF9E1A; --g-work:#40D161; --g-send:#C780FF;
+  --p-general:#4DA3FF; --p-buttons:#C780FF; --p-apps:#FF9E1A; --p-guide:#40D161; --p-news:#FF8CB5;
+  --plate:#2E2E2E; --edge:#575757; --sel:#5A4A1A; --amber:#FFB428;
+  color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg:#15121C; --panel:#201B2B; --fg:#EFEBF6; --muted:#A9A2B8; --line:#322B42;
+  --accent:#B8A3F5; --accent-soft:#2B2340; --good:#8FD18F; --good-soft:#1D3320; --warn:#F2A47F;
+  --desk-a:#221E31; --desk-b:#33283A; --menubar: rgba(28,28,32,.8); --menubar-fg:#F2F2F4;
+  --win:#27272B; --win-bar:#323237; --win-fg:#F2F2F4; --win-muted:#A5A5AD; --card: rgba(255,255,255,.07); --shadow: 0 18px 40px rgba(0,0,0,.55);
+  --g-edit:#4DA3FF; --g-look:#FF9E1A; --g-work:#40D161; --g-send:#C780FF;
+  --p-general:#4DA3FF; --p-buttons:#C780FF; --p-apps:#FF9E1A; --p-guide:#40D161; --p-news:#FF8CB5;
+  --plate:#2E2E2E; --edge:#575757; --sel:#5A4A1A; --amber:#FFB428;
+  color-scheme: dark }
+
+* { box-sizing: border-box }
+body { background: var(--bg); color: var(--fg); font-family: var(--f-body); font-size: 15px; line-height: 1.45; }
+.wrap { max-width: 1240px; margin: 0 auto; padding-block: 20px 40px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid; grid-template-columns: 230px minmax(0,1fr); gap: 22px; }
+svg.i { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; flex: none }
+
+/* Rail */
+.rail { display: flex; flex-direction: column; gap: 4px; position: sticky; top: calc(env(safe-area-inset-top, 0px) + 16px); align-self: start; }
+.brand { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+.brand h1 { font-family: var(--f-display); font-size: 19px; line-height: 1.1; margin: 0; text-wrap: balance }
+.brand small { color: var(--muted); font-size: 12px }
+.chap { display: flex; align-items: center; gap: 10px; padding: 7px 10px; border-radius: 9px; border: 0; background: none; color: var(--fg); font: inherit; text-align: left; cursor: pointer; }
+.chap:hover { background: var(--accent-soft) }
+.chap:focus-visible, button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px }
+.chap .n { color: var(--muted); font-size: 12px; margin-left: auto; font-variant-numeric: tabular-nums; white-space: nowrap }
+.chap.cur { background: var(--accent-soft); color: var(--accent); font-weight: 600 }
+.chap.done .n { color: var(--good) }
+.bar { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; margin: 10px 2px 2px }
+.bar i { display: block; height: 100%; background: var(--accent); width: 0; transition: width .4s }
+.railnote { color: var(--muted); font-size: 12px; margin: 4px 2px }
+
+/* Coach */
+.main { display: flex; flex-direction: column; gap: 14px; min-width: 0 }
+.coach { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 8px 16px; align-items: center; }
+.coach .eyebrow { grid-column: 1 / -1; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--accent); font-weight: 600; display: flex; gap: 8px; align-items: center }
+.coach .eyebrow .kind { color: var(--muted); font-weight: 500 }
+.coach h2 { font-family: var(--f-display); font-size: 23px; line-height: 1.2; margin: 0; text-wrap: balance }
+.coach p { margin: 4px 0 0; color: var(--fg); max-width: 66ch }
+.coach .btns { display: flex; gap: 8px; align-items: center }
+.btn { font: inherit; font-weight: 600; border-radius: 9px; padding: 8px 16px; border: 1px solid var(--line); background: var(--panel); color: var(--fg); cursor: pointer }
+.btn.main-b { background: #6B4DBC; border-color: #6B4DBC; color: #fff }
+.btn.main-b:disabled { opacity: .45; cursor: default }
+.btn.ghost { border-color: transparent; color: var(--muted) }
+.answers { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px }
+.ans { font: inherit; padding: 8px 14px; border-radius: 9px; border: 1.5px solid var(--line); background: var(--panel); color: var(--fg); cursor: pointer }
+.ans:hover { border-color: var(--accent) }
+.ans.right { border-color: var(--good); background: var(--good-soft); color: var(--good); font-weight: 600 }
+.ans.wrong { border-color: var(--warn); color: var(--warn); text-decoration: line-through }
+.feedback { grid-column: 1 / -1; font-weight: 600; color: var(--good); min-height: 1.4em; margin: 0 }
+.feedback.no { color: var(--warn) }
+
+/* Stage = pretend Mac */
+.stagebox { position: relative; width: 100%; aspect-ratio: 960 / 560; border-radius: 14px; overflow: hidden; border: 1px solid var(--line); box-shadow: var(--shadow); max-width: 100% }
+.stage { position: absolute; left: 0; top: 0; width: 960px; height: 560px; transform-origin: 0 0; font-family: var(--f-mac); font-size: 12.5px; color: var(--win-fg);
+  background: radial-gradient(120% 90% at 15% 10%, var(--desk-b), transparent 60%), linear-gradient(160deg, var(--desk-a), var(--desk-b)); }
+.stage button { font-family: inherit }
+.tm-sp { flex: 1 }
+.tm-mbar { position: absolute; inset: 0 0 auto; height: 26px; background: var(--menubar); backdrop-filter: blur(10px); display: flex; align-items: center; gap: 16px; padding: 0 12px; color: var(--menubar-fg); font-size: 13px; z-index: 30 }
+.tm-mbar b { font-weight: 700 }
+.tm-tile { display: inline-grid; place-items: center; flex: none; background: #6B4DBC; color: #fff }
+.tm-glyph { display: block; flex: none }
+
+/* The pretend text window */
+.tm-doc { position: absolute; left: 28px; top: 42px; width: 640px; height: 498px; background: var(--win); border-radius: 11px; box-shadow: var(--shadow); border: 1px solid var(--line); overflow: hidden; z-index: 10; display: flex; flex-direction: column }
+.tm-tb { height: 28px; flex: none; background: var(--win-bar); display: flex; align-items: center; gap: 7px; padding: 0 11px; font-weight: 600 }
+.tm-dots { display: flex; gap: 6px; margin-right: 8px }
+.tm-dots i { width: 11px; height: 11px; border-radius: 50%; background: #E0605A; display: block }
+.tm-dots i:nth-child(2) { background: #E6B53F } .tm-dots i:nth-child(3) { background: #5DB85F }
+.tm-ttl { flex: 1; text-align: center; margin-right: 50px; color: var(--win-muted) }
+.tm-body { flex: 1; padding: 16px 26px; font-size: 15px; line-height: 1.5; display: flex; flex-direction: column; gap: 8px }
+.tm-fill { color: var(--win-muted); border-radius: 6px; padding: 2px 4px; cursor: default }
+.tm-gap { flex: none; height: 168px }
+.tm-blk { white-space: pre-line; font-size: 17px; padding: 4px 4px; cursor: text; border-radius: 4px; width: max-content; max-width: 100% }
+.tm-sel { background: var(--sel) }
+.tm-ro { font-size: 11px; color: var(--win-muted); padding: 0 4px }
+
+/* The list that appears above marked text */
+.tm-bar { position: absolute; width: 204px; background: var(--plate); border: 1px solid var(--edge); border-radius: 10px; box-shadow: 0 8px 26px rgba(0,0,0,.28); padding: 4px 0; z-index: 40; color: var(--win-fg) }
+.tm-ln { position: relative; display: flex; align-items: center; gap: 8px; min-height: 26px; padding: 3px 10px; margin: 0 4px; border-radius: 5px; cursor: pointer; color: var(--c); font-size: 13px }
+.tm-ln:hover { background: color-mix(in srgb, var(--c) 16%, transparent) }
+.tm-ln.flash, .tm-ln.flash:hover { background: color-mix(in srgb, var(--c) 40%, transparent) }
+.tm-ln .ic { width: 20px; display: grid; place-items: center; flex: none }
+.tm-ln .wd { color: var(--win-fg); flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.tm-ln .wd.ans2 { font-weight: 500; white-space: normal }
+.tm-ln .cp { color: var(--c); flex: 1 }
+.tm-num { flex: none; width: 17px; height: 17px; border-radius: 50%; border: 0; padding: 0; background: var(--c); color: #fff; font: 600 11px var(--f-mac); font-variant-numeric: tabular-nums; display: grid; place-items: center; cursor: pointer }
+.tm-ti { font: 600 12px var(--f-mac); letter-spacing: -.2px }
+svg.tm-bi { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round }
+
+/* Practice box */
+.tm-practice { position: absolute; right: 14px; bottom: 14px; width: 258px; background: var(--win); border: 1px dashed var(--win-muted); border-radius: 11px; padding: 8px; z-index: 12; display: flex; flex-direction: column; gap: 4px }
+.tm-practice small { color: var(--win-muted); font-size: 11px; line-height: 1.3; margin-bottom: 2px }
+.tm-practice button { font: inherit; padding: 5px 8px; border-radius: 7px; border: 1px solid var(--line); background: var(--win-bar); color: var(--win-fg); cursor: pointer; text-align: left }
+.tm-mbtn { font: inherit; padding: 3px 11px; border-radius: 6px; border: 1px solid var(--line); background: var(--win-bar); color: var(--win-fg); cursor: pointer; display: inline-flex; align-items: center; gap: 5px }
+.tm-mbtn.prim { background: var(--pc, #8C40D9); border-color: var(--pc, #8C40D9); color: #fff }
+.tm-mbtn.full { background: var(--pc); border-color: var(--pc); color: #fff }
+.tm-mbtn.quit { background: var(--p-news); border-color: var(--p-news); color: #fff }
+:root[data-theme="dark"] .tm-mbtn.prim, :root[data-theme="dark"] .tm-mbtn.full, :root[data-theme="dark"] .tm-mbtn.quit { color: #1B1B1D }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .tm-mbtn.prim, :root:not([data-theme="light"]) .tm-mbtn.full, :root:not([data-theme="light"]) .tm-mbtn.quit { color: #1B1B1D } }
+
+/* Settings window */
+.tm-win { position: absolute; background: var(--win); border-radius: 11px; box-shadow: var(--shadow); border: 1px solid var(--line); overflow: hidden; z-index: 50; display: flex; flex-direction: column; left: 130px; top: 34px; width: 700px; height: 508px }
+.tm-cols { flex: 1; display: flex; min-height: 0 }
+.tm-side { width: 150px; flex: none; background: var(--win-bar); padding: 8px 6px; display: flex; flex-direction: column; gap: 2px }
+.tm-side button { display: flex; align-items: center; gap: 8px; border: 0; background: none; color: var(--win-fg); font: inherit; font-size: 13px; padding: 6px 8px; border-radius: 7px; cursor: pointer; text-align: left }
+.tm-side button.on { background: rgba(127,127,127,.2); font-weight: 600 }
+.tm-side svg { width: 17px; height: 17px; fill: none; stroke: var(--pc); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none }
+.tm-right { flex: 1; display: flex; flex-direction: column; min-width: 0 }
+.tm-pane { position: relative; flex: 1; overflow: auto; padding: 10px 14px 6px; display: flex; flex-direction: column; gap: 8px; line-height: 1.35; font-size: 12.5px }
+.tm-ph { display: flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 700; color: var(--pc) }
+.tm-ph svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round }
+.tm-note { color: var(--win-muted); font-size: 11.5px }
+.tm-row { display: flex; align-items: center; gap: 8px }
+.tm-sw { position: relative; width: 30px; height: 18px; border-radius: 9px; border: 0; background: rgba(127,127,127,.4); cursor: pointer; flex: none; padding: 0 }
+.tm-sw::after { content: ""; position: absolute; left: 2px; top: 2px; width: 14px; height: 14px; border-radius: 50%; background: #fff; transition: left .15s }
+.tm-sw.on { background: #34C759 } .tm-sw.on::after { left: 14px }
+.tm-sfoot { display: flex; align-items: center; justify-content: flex-end; gap: 8px; padding: 8px 14px 10px; border-top: 1px solid var(--line) }
+.tm-sfoot .tm-mbtn { min-width: 84px; justify-content: center }
+.tm-leg { display: flex; gap: 12px; font-size: 11px; flex-wrap: wrap }
+.tm-leg i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; background: var(--c) }
+.tm-brow { display: flex; align-items: center; gap: 8px; padding: 3px 0; border-bottom: 1px solid var(--line); border-radius: 0 }
+.tm-brow .hd { border: 0; background: none; color: var(--win-muted); width: 20px; padding: 0; cursor: pointer; display: grid; place-items: center }
+.tm-brow .hd svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round }
+.tm-brow .bi { width: 22px; display: grid; place-items: center; color: var(--c) }
+.tm-brow .nm { flex: 1; font-size: 13px }
+.tm-brow .tm-num { cursor: default }
+.tm-brow .sp17 { width: 17px }
+.tm-part { display: flex; flex-direction: column; gap: 1px }
+.tm-part b { color: var(--c) }
+.tm-sign { display: flex; align-items: center; gap: 8px; padding: 2px 0 }
+.tm-sign .sm { width: 56px; flex: none; display: grid; place-items: center; font-size: 12px }
+.tm-sign .sm svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round }
+.tm-sgrp { display: flex; flex-direction: column; gap: 1px; border-radius: 7px; padding: 2px 3px }
+.tm-cap { background: rgba(127,127,127,.18); border-radius: 9px; padding: 0 6px; font: 12px ui-monospace, Menlo, monospace }
+.tm-rel b { display: block; font-size: 12.5px }
+.tm-rel .hh { display: block; color: var(--p-news); font-weight: 600; font-size: 12px }
+.tm-rel p { margin: 0; padding-left: 10px }
+
+/* Highlight */
+.target { z-index: 2; animation: tmring 1.6s ease-in-out infinite; border-radius: 7px }
+@keyframes tmring { 0%,100% { box-shadow: 0 0 0 2px #E6B53F, 0 0 0 6px rgba(230,181,63,.35) } 50% { box-shadow: 0 0 0 2px #E6B53F, 0 0 0 11px rgba(230,181,63,0) } }
+@keyframes tmpop { from { transform: translateY(8px); opacity: .3 } to { transform: none; opacity: 1 } }
+.tm-toast { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); background: var(--good); color: #fff; font: 600 13px var(--f-body); padding: 7px 14px; border-radius: 20px; z-index: 60; animation: tmpop .3s; white-space: nowrap; max-width: 92% }
+:root[data-theme="dark"] .tm-toast { color: #10200F }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .tm-toast { color: #10200F } }
+
+/* Finish */
+.finish { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 18px }
+.finish h3 { font-family: var(--f-display); margin: 0 0 8px; font-size: 19px }
+.finish label { display: flex; gap: 10px; align-items: flex-start; padding: 7px 0; border-top: 1px solid var(--line); cursor: pointer }
+.finish input { width: 18px; height: 18px; accent-color: #6B4DBC; margin-top: 2px; flex: none }
+
+@media (max-width: 820px) {
+  .wrap { grid-template-columns: minmax(0,1fr) }
+  .rail { position: static; flex-direction: row; flex-wrap: wrap; gap: 4px }
+  .brand { width: 100% }
+  .chap .n { display: none }
+  .railnote, .bar { width: 100% }
+  .coach { grid-template-columns: minmax(0,1fr) }
+}
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important } }
+</style>
+
+<div class="wrap">
+  <nav class="rail" id="rail" aria-label="Chapters"></nav>
+  <main class="main">
+    <section class="coach" id="coach" aria-live="polite"></section>
+    <div class="stagebox" id="stagebox"><div class="stage" id="stage"></div></div>
+    <section class="finish" id="finish" hidden></section>
+  </main>
+</div>
+
+<script>
+/* ---------- Icons: generic line icons (24-pt grid, 1.9 stroke, round ends, no fill). The app tile is a flat purple with a white text cursor and three lines. ---------- */
+const GEAR = '<circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2.3"/>' + Array.from({ length: 8 }, (_, k) => { const a = k * Math.PI / 4, c = Math.cos(a), s = Math.sin(a);
+  return `<path d="M${(12 + c * 6).toFixed(2)} ${(12 + s * 6).toFixed(2)}L${(12 + c * 8.6).toFixed(2)} ${(12 + s * 8.6).toFixed(2)}"/>`; }).join('');
+const MARK = 'M7 4h4 M9 4v16 M7 20h4 M14 8h6 M14 12h4 M14 16h5';
+const ICON = {
+  cursor: 'M5 4l6 15 2.2-6.3L19.5 10.5Z', keys: 'M3.5 7h17v10h-17Z M7 11h.01 M10 11h.01 M13 11h.01 M16 11h.01 M8 14h8',
+  grid: 'M4 4h6.5v6.5H4Z M13.5 4H20v6.5h-6.5Z M4 13.5h6.5V20H4Z M13.5 13.5H20V20h-6.5Z', gear: GEAR,
+  sign: 'M12 3v18 M6 5h10l2.5 3-2.5 3H6Z', trophy: 'M7.5 3.5h9v5a4.5 4.5 0 0 1-9 0Z M7.5 5H4.5v1.5a3 3 0 0 0 3.3 3 M16.5 5h3v1.5a3 3 0 0 1-3.3 3 M12 13v3.5 M9.5 16.5h5l1 4h-7Z',
+  apps: 'M5 4.5h14a.5.5 0 0 1 .5.5v14a.5.5 0 0 1-.5.5H5a.5.5 0 0 1-.5-.5V5a.5.5 0 0 1 .5-.5Z', help: 'M12 3.5a8.5 8.5 0 1 0 0 17a8.5 8.5 0 1 0 0-17 M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7 M12 16.8h.01',
+  spark: 'M12 3.5l1.8 5.2 5.2 1.8-5.2 1.8L12 17.5l-1.8-5.2L5 10.5l5.2-1.8Z', tick: 'M5 12.5l4.5 4.5L19 7', tri: 'M12 4l9 16H3Z M12 10v4.5 M12 17.3h.01',
+  tickc: 'M12 3.5a8.5 8.5 0 1 0 0 17a8.5 8.5 0 1 0 0-17 M8 12.3l3 3 5-6', lines: 'M5 8h14 M5 12h14 M5 16h14', plus: 'M12 5v14 M5 12h14', minus: 'M12 3.5a8.5 8.5 0 1 0 0 17a8.5 8.5 0 1 0 0-17 M8 12h8', x: 'M6 6l12 12 M18 6L6 18',
+  /* the 15 buttons */
+  search: 'M10.5 4a6.5 6.5 0 1 0 0 13a6.5 6.5 0 1 0 0-13 M15.5 15.5l5 5', translate: 'M3.5 5h9v7h-5l-3 2.5V12h-1Z M12.5 11h8v7h-1v2.5l-3-2.5h-4Z',
+  dictionary: 'M6 3.5h11a1 1 0 0 1 1 1v15H7a1 1 0 0 1-1-1Z M6 17.5h12 M9.5 8h5', paragon: 'M12 3.5v8 M8.5 8.5l3.5 3.5 3.5-3.5 M3.5 13l2-5h2 M20.5 13l-2-5h-2 M3.5 13v6.5h17V13h-5a3.5 3.5 0 0 1-7 0Z',
+  calendar: 'M4.5 6h15v14h-15Z M4.5 10.5h15 M8.5 3.5v4 M15.5 3.5v4 M12 13v4.5 M9.75 15.25h4.5', pastePlain: 'M8 5h8v3H8Z M6.5 6.5h-1v14h13v-14h-1',
+  sortLines: 'M8 20V4 M4.5 7.5L8 4l3.5 3.5 M16 4v16 M12.5 16.5L16 20l3.5-3.5', openLink: 'M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1 M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1',
+  reveal: 'M3.5 6.5h6l2 2h9v11h-17Z', calculate: 'M12 3.5a8.5 8.5 0 1 0 0 17a8.5 8.5 0 1 0 0-17 M8.5 10h7 M8.5 14h7', convert: 'M4 8h16 M16 4.5L20 8l-4 3.5 M20 16H4 M8 12.5L4 16l4 3.5',
+  currency: '<circle cx="12" cy="12" r="8.5"/><text x="12" y="15.5" font-size="9" text-anchor="middle" fill="currentColor" stroke="none" font-weight="600">kr</text>',
+};
+const icon = (n, cls = 'i') => { const v = ICON[n]; return `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true">${v[0] === '<' ? v : `<path d="${v}"/>`}</svg>`; };
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const glyph = (size, sw, inner, color = 'currentColor') => `<svg class="tm-glyph" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${inner}"/></svg>`;
+const tile = size => `<span class="tm-tile" style="width:${size}px;height:${size}px;border-radius:${size * .26}px" aria-hidden="true">${glyph(size * .74, 2.1, MARK, '#fff')}</span>`;
+/* The sign in front of a button: ABC / abc / Abc are words, the rest are line drawings. */
+const bicon = id => id === 'uppercase' ? '<span class="tm-ti">ABC</span>' : id === 'lowercase' ? '<span class="tm-ti">abc</span>'
+  : id === 'spelling' ? '<span class="tm-ti" style="text-decoration:underline dotted">Abc</span>' : icon(id, 'tm-bi');
+
+/* ---------- The buttons: words, group, in the app's first order (freshOrder, 0.1.3) ---------- */
+const BTN = {
+  uppercase: { w: 'UPPER', g: 'edit' }, lowercase: { w: 'lower', g: 'edit' }, search: { w: 'Search', g: 'look' }, translate: { w: 'Translate', g: 'look' },
+  dictionary: { w: 'Dictionary', g: 'look' }, paragon: { w: 'PARAGON', g: 'send' }, calendar: { w: 'Calendar', g: 'send' }, pastePlain: { w: 'Paste plain', g: 'edit' },
+  spelling: { w: 'Spelling', g: 'edit' }, sortLines: { w: 'Sort lines', g: 'edit' }, openLink: { w: 'Open link', g: 'look' }, reveal: { w: 'Reveal in Finder', g: 'look' },
+  calculate: { w: 'Calculate', g: 'work' }, convert: { w: 'Convert', g: 'work' }, currency: { w: 'In kronor', g: 'work' },
+};
+const ORDER0 = Object.keys(BTN);
+const GROUPNAME = { edit: 'Edit the text', look: 'Look it up', work: 'Work it out', send: 'Send it to' };
+const APPS0 = ['Jump Desktop', 'Autodesk Fusion', 'Final Cut Pro', 'Motion'];
+/* Invented example texts */
+const SAMPLES = {
+  note: { text: 'milk, eggs and bread for Friday', tr: 'mjölk, ägg och bröd till fredag' },
+  word: { text: 'recieve', word: true, miss: true, sugg: ['receive', 'relieve'] },
+  link: { text: 'www.example.org/menu', link: true },
+  path: { text: '~/Documents/menu.pdf', path: true },
+  sum: { text: '3*45+12', sum: '= 147' },
+  unit: { text: '12 kg', unit: '26.5 lb' },
+  money: { text: '€79', money: '869 kr' },
+  lines: { text: 'pears\napples\nbread', lines: true },
+  meet: { text: 'lunch with the team on Thursday at 14:00', tr: 'lunch med laget på torsdag klockan 14:00' },
+};
+
+/* ---------- The pretend app (simulator) ---------- */
+const START = () => ({
+  settings: false, spage: 'general', sample: 'note', text: SAMPLES.note.text, typing: true, marked: false, bar: false, spell: false, copied: null, flash: null,
+  cmd: false, order: ORDER0.slice(), off: [], apps: APPS0.slice(), barOn: true, login: true, trusted: true, clip: true, practice: [], toast: '', snap: null,
+});
+let S = START();
+const set = o => Object.assign(S, o);
+const timers = [];
+const later = (fn, ms) => { const h = setTimeout(fn, ms); timers.push(h); return h; };
+const clearTimers = () => { while (timers.length) clearTimeout(timers.pop()); };
+const snapshot = () => JSON.stringify({ order: S.order, off: S.off, apps: S.apps, barOn: S.barOn, login: S.login });
+/* Every step starts from a full reset, then says what it needs. */
+const scene = o => { clearTimers(); S = Object.assign(START(), o); if (o.sample && !o.text) S.text = SAMPLES[o.sample].text; if (o.bar) S.marked = true; S.snap = snapshot(); };
+
+const SM = () => SAMPLES[S.sample];
+const hasLetter = t => /\p{L}/u.test(t);
+function fits(id) {
+  const sm = SM(), t = S.text, ty = S.typing;
+  switch (id) {
+    case 'uppercase': return ty && hasLetter(t) && t !== t.toUpperCase();
+    case 'lowercase': return ty && hasLetter(t) && t !== t.toLowerCase();
+    case 'sortLines': return ty && !!sm.lines;
+    case 'spelling': return ty && !!sm.miss;
+    case 'pastePlain': return ty && S.clip;
+    case 'translate': return hasLetter(t);
+    case 'dictionary': return !!sm.word;
+    case 'openLink': return !!sm.link;
+    case 'reveal': return !!sm.path;
+    case 'calculate': return !!sm.sum;
+    case 'convert': return !!sm.unit;
+    case 'currency': return !!sm.money;
+    default: return true;   // search, paragon, calendar
+  }
+}
+/* A button's fixed number: its place among the switched-on buttons in the user's order, 1 to 9. */
+const numberOf = id => { const shown = S.order.filter(b => !S.off.includes(b)), i = shown.indexOf(id); return i >= 0 && i < 9 ? i + 1 : null; };
+const answerOf = id => { const sm = SM(); return id === 'translate' ? (sm.tr || 'Language not recognised') : id === 'calculate' ? sm.sum : id === 'convert' ? sm.unit : id === 'currency' ? sm.money : null; };
+function barLines() {
+  if (S.spell) return SM().sugg.map((w, i) => ({ id: 'sg' + i, word: w, n: i + 1, g: 'edit', sym: 'spelling' }));
+  return S.order.filter(id => !S.off.includes(id) && fits(id)).map(id => ({ id, n: numberOf(id), g: BTN[id].g, sym: id, word: BTN[id].w, ans: answerOf(id) }));
+}
+
+function barHTML() {
+  const rows = barLines().map(l => {
+    const inner = S.copied === l.id ? `<span class="ic">${icon('tick', 'tm-bi')}</span><span class="cp">Copied</span>`
+      : `<span class="ic">${bicon(l.sym)}</span>${l.ans ? `<span class="wd ans2">${esc(l.ans)}</span>` : `<span class="wd">${esc(l.word)}</span>`}`;
+    return `<div class="tm-ln ${S.flash === l.id ? 'flash' : ''}" style="--c:var(--g-${l.g})" data-act="pick" data-id="${l.id}" data-t="ln-${l.id}">${inner}${l.n ? `<button class="tm-num" data-act="num" data-id="${l.id}" data-t="num-${l.id}" aria-label="Number ${l.n}">${l.n}</button>` : ''}</div>`;
+  }).join('');
+  return `<div class="tm-bar" id="tmbar" data-t="bar" style="visibility:hidden">${rows}</div>`;
+}
+
+const PRACTICE = {
+  esc: () => 'Press Escape', shift: () => 'Hold Shift, mark with the arrow keys, let go of Shift', hotkey: () => 'Press ⌃ ⌥ T',
+  cmd: () => S.cmd ? '⌘ is held (press again to let go)' : 'Hold ⌘ while marking', open: () => 'Open AMS Text Mate again (for example with Alfred)',
+};
+
+/* ---- The pretend text window ---- */
+function docHTML() {
+  const sm = SM(), shown = S.text;
+  return `<div class="tm-doc" data-t="doc"><div class="tm-tb"><span class="tm-dots"><i></i><i></i><i></i></span><span class="tm-ttl">${S.typing ? 'Shopping note' : 'Menu page'}</span></div>
+    <div class="tm-body"><div class="tm-fill" data-t="fill">${S.typing ? 'Things to do this week' : 'Café menu for the week. A web page: you can read it, not type in it.'}</div>
+      <div class="tm-fill">${S.typing ? 'Call the garage about the winter tyres' : 'Soup of the day, a roll and a coffee'}</div>
+      <div class="tm-gap"></div>
+      <div class="tm-blk" data-act="mark" data-t="mark" id="tmanchor"><span class="${S.marked ? 'tm-sel' : ''}">${esc(shown)}</span></div>
+      ${S.typing ? '' : '<div class="tm-ro">You cannot type here.</div>'}
+    </div></div>`;
+}
+
+/* ---- Settings window ---- */
+const PAGES = [['general', 'General', 'gear'], ['buttons', 'Buttons', 'grid'], ['apps', 'Apps', 'apps'], ['guide', 'How it works', 'help'], ['news', 'What’s new', 'spark']];
+const swRow = (label, on, key, sub) => `<div><div class="tm-row"><span style="font-size:13px">${label}</span><span class="tm-sp"></span><button class="tm-sw ${on ? 'on' : ''}" role="switch" aria-checked="${on}" aria-label="${esc(label)}" data-act="tg" data-k="${key}" data-t="tg-${key}"></button></div>${sub ? `<div class="tm-note">${sub}</div>` : ''}</div>`;
+function signsHTML() {
+  const sm = (h, c) => `<span class="sm" style="color:${c}">${h}</span>`;
+  const row = (h, c, m, t) => `<div class="tm-sign" ${t ? `data-t="${t}"` : ''}>${sm(h, c)}<span>${m}</span></div>`;
+  return `<div class="tm-sgrp" data-t="sg-groups">
+      ${row('<span class="tm-ti" style="font-size:13px">Aa</span>', 'var(--g-edit)', 'Blue: a button that edits the text.')}
+      ${row(icon('search'), 'var(--g-look)', 'Orange: a button that looks the text up.')}
+      ${row(icon('calculate'), 'var(--g-work)', 'Green: a button that works something out.')}
+      ${row(icon('paragon'), 'var(--g-send)', 'Purple: a button that sends the text to another app.')}</div>
+    <div class="tm-sgrp" data-t="sg-line">
+      ${row('<span class="tm-cap">1</span>', 'var(--win-fg)', 'A number on the right of a line: press it to pick that line.')}
+      ${row('= 147', 'var(--win-fg)', 'An answer line: a click copies the answer.')}
+      ${row(icon('tick'), 'var(--g-work)', 'A tick with “Copied” in the list: the answer is on the clipboard.')}</div>
+    <div class="tm-sgrp" data-t="sg-set">
+      ${row(icon('tickc'), 'var(--g-work)', 'Green tick in Settings: the Mac allows the app.')}
+      ${row(icon('tri'), 'var(--amber)', 'Orange triangle: the Mac does not allow the app yet.')}
+      ${row('On / Off', 'var(--win-muted)', 'The switch beside a button: it shows in the list, or not.')}
+      ${row(icon('lines'), 'var(--win-muted)', 'Three lines: drag to put the buttons in your order.')}</div>`;
+}
+function pageHTML() {
+  const p = S.spage, pc = `var(--p-${p})`, head = (t, ic) => `<div class="tm-ph">${icon(ic)}${t}</div>`;
+  if (p === 'general') return `${head('General', 'gear')}
+    ${swRow('The list appears by itself after marking text', S.barOn, 'barOn')}
+    <div data-t="gen-key"><div style="font-size:13px">Key for the list: ⌃ ⌥ T</div><div class="tm-note">Works too when you marked text with the keyboard.</div></div>
+    <div class="tm-note">Hold ⌘ while marking: the list stays away this one time.</div>
+    ${swRow('Open at login', S.login, 'login')}
+    <hr style="border:0;border-top:1px solid var(--line);width:100%;margin:2px 0">
+    ${S.trusted ? `<div data-t="perm" style="color:var(--g-work);display:flex;gap:6px;align-items:center">${icon('tickc')}The Mac allows AMS Text Mate to see marked text.</div>`
+      : `<div data-t="perm" style="color:var(--amber);display:flex;gap:6px;align-items:center">${icon('tri')}The Mac must allow AMS Text Mate to see marked text.</div>
+         <div><button class="tm-mbtn full" style="--pc:var(--p-general)" data-act="priv" data-t="priv">Open Privacy Settings</button></div>`}
+    <hr style="border:0;border-top:1px solid var(--line);width:100%;margin:2px 0">
+    <div class="tm-note">Version 0.1.3 (4)</div>
+    <div><button class="tm-mbtn quit" data-act="none">Quit AMS Text Mate</button></div>`;
+  if (p === 'buttons') return `${head('Buttons', 'grid')}
+    <div class="tm-note">Drag to arrange. The list shows only the buttons that fit the marked text. The first nine switched-on buttons keep their number key 1–9.</div>
+    <div class="tm-leg">${Object.keys(GROUPNAME).map(g => `<span style="color:var(--g-${g});--c:var(--g-${g})"><i></i>${GROUPNAME[g]}</span>`).join('')}</div>
+    <div data-t="blist">${S.order.map(id => { const n = numberOf(id), on = !S.off.includes(id);
+      return `<div class="tm-brow" style="--c:var(--g-${BTN[id].g})" data-t="row-${id}"><button class="hd" data-act="hd" data-id="${id}" data-t="hd-${id}" aria-label="Move ${BTN[id].w} to the top">${icon('lines')}</button>
+        <span class="bi">${bicon(id)}</span><span class="nm">${BTN[id].w}</span>${n ? `<span class="tm-num" data-t="n-${id}">${n}</span>` : '<span class="sp17"></span>'}
+        <button class="tm-sw ${on ? 'on' : ''}" role="switch" aria-checked="${on}" aria-label="${BTN[id].w}" data-act="swb" data-id="${id}" data-t="sw-${id}"></button></div>`; }).join('')}</div>`;
+  if (p === 'apps') return `<div class="tm-row">${head('Apps', 'apps')}<span class="tm-sp"></span><button class="tm-mbtn full" style="--pc:var(--p-apps)" data-act="add-app" data-t="add-app">${icon('plus', 'tm-bi')}Add app…</button></div>
+    <div><div style="font-size:13px">The list stays away in these apps</div><div class="tm-note">It never appears in password fields.</div></div>
+    <div data-t="alist">${S.apps.map((a, i) => `<div class="tm-brow"><span class="nm">${esc(a)}</span><button class="tm-mbtn" data-act="rm-app" data-id="${i}" data-t="rm-${i}">${icon('minus', 'tm-bi')}Remove</button></div>`).join('')}</div>`;
+  if (p === 'guide') return `${head('How it works', 'help')}
+    ${[['The list', 'list', 'edit', 'Mark text with the mouse in any app. A small list of buttons appears just above the marked text. One click on a line acts on the marked text.'],
+       ['Answers in the list', 'equal', 'work', 'Mark 3*45+12 and the line says = 147. A click on it copies the answer; your text stays as it is.'],
+       ['Buttons', 'grid', 'send', 'Settings › Buttons has all 15 buttons in four colours. Drag a line by its handle to put the buttons in your order.'],
+       ['Apps where it stays away', 'apps', 'look', 'Settings › Apps lists the apps where the list never appears.'],
+       ['Starting it and the permission', 'lock', 'edit', 'Allow it once: System Settings › Privacy & Security › Accessibility › AMS Text Mate.']]
+      .map(([t, , g, l]) => `<div class="tm-part" style="--c:var(--g-${g})"><b>${t}</b><span>${l}</span></div>`).join('')}
+    <div class="tm-ph" style="color:var(--p-guide);font-size:14px;margin-top:4px">Signs in this app</div>${signsHTML()}`;
+  return `${head('What’s new', 'spark')}
+    <div class="tm-rel"><b>0.1.3 — 2 December 2026</b><span class="hh">New</span>
+      <p>• A line picked with its number key lights up for a moment in its colour, so you see what was picked.</p>
+      <p>• Each button keeps the same number for good, whatever else the list shows.</p><p>• Settings › Buttons shows each button’s number beside it.</p>
+      <span class="hh">Changed</span><p>• The first nine switched-on buttons in Settings › Buttons get the numbers 1 to 9; the other six have no number.</p>
+      <span class="hh">Fixed</span><p>• The list now follows your order from Settings › Buttons.</p></div>
+    <div class="tm-rel"><b>0.1.2 — 2 December 2026</b><span class="hh">New</span><p>• Every line in the list has a number on its right, 1 to 9, in the line’s colour.</p><p>• Escape closes the list without doing anything.</p></div>
+    <div class="tm-rel"><b>0.1.1 — 2 December 2026</b><span class="hh">New</span><p>• Marking text with the keyboard brings the list too: hold Shift, mark with the arrow keys, let go of Shift.</p></div>`;
+}
+function settingsHTML() {
+  const p = S.spage, pc = `var(--p-${p})`, editing = ['general', 'buttons', 'apps'].includes(p);
+  return `<div class="tm-win" data-t="settings" style="--pc:${pc}"><div class="tm-tb"><span class="tm-dots"><i></i><i></i><i></i></span><span class="tm-ttl">AMS Text Mate</span></div>
+    <div class="tm-cols"><div class="tm-side">${PAGES.map(([k, l, ic]) => `<button class="${p === k ? 'on' : ''}" style="--pc:var(--p-${k})" data-act="spage" data-p="${k}" data-t="pg-${k}">${icon(ic)}${l}</button>`).join('')}</div>
+      <div class="tm-right"><div class="tm-pane">${pageHTML()}</div>
+        <div class="tm-sfoot">${editing ? `<button class="tm-mbtn" data-act="cancel" data-t="cancel">${icon('x', 'tm-bi')}Cancel</button><button class="tm-mbtn prim" data-act="save" data-t="save">${icon('tick', 'tm-bi')}Save</button>`
+          : `<button class="tm-mbtn prim" data-act="cancel" data-t="done">${icon('tick', 'tm-bi')}Done</button>`}</div></div></div></div>`;
+}
+
+const off = (el, root) => { let x = 0, y = 0, n = el; while (n && n !== root) { x += n.offsetLeft; y += n.offsetTop; n = n.offsetParent; } return { x, y }; };
+function renderStage() {
+  const st = document.getElementById('stage'), oldPane = st.querySelector('.tm-pane'), keep = oldPane ? oldPane.scrollTop : 0;
+  const bar = `<div class="tm-mbar"><b>Editor</b><span>File</span><span>Edit</span><span>View</span><span class="tm-sp"></span><span>Wed 2 Dec&nbsp; 14:40</span></div>`;
+  const practice = S.practice.length ? `<div class="tm-practice" data-t="practice"><small>Practice box. It is not in the real app. It stands in for keys you press on your Mac.</small>${S.practice.map(k => `<button data-act="p-${k}" data-t="p-${k}">${PRACTICE[k]()}</button>`).join('')}</div>` : '';
+  st.innerHTML = `${bar}${docHTML()}${S.bar && !S.settings ? barHTML() : ''}${practice}${S.settings ? settingsHTML() : ''}${S.toast ? `<div class="tm-toast">${esc(S.toast)}</div>` : ''}`;
+  const np = st.querySelector('.tm-pane'); if (np) np.scrollTop = keep;
+  const b = st.querySelector('#tmbar'), a = st.querySelector('#tmanchor');
+  if (b && a) { const p = off(a, st), h = b.offsetHeight; let top = p.y - h - 6; if (top < 32) top = p.y + a.offsetHeight + 6; b.style.left = Math.max(10, p.x) + 'px'; b.style.top = top + 'px'; b.style.visibility = 'visible'; }
+  markTarget();
+}
+function toast(t) { S.toast = t; renderStage(); clearTimeout(toast.h); toast.h = setTimeout(() => { S.toast = ''; renderStage(); }, 2600); }
+
+const closeBar = () => { set({ bar: false, spell: false, copied: null, flash: null }); };
+function act(id) {
+  const sm = SM();
+  if (id.startsWith('sg')) { S.text = sm.sugg[+id.slice(2)]; closeBar(); renderStage(); emit('acted', 'suggestion'); return; }
+  switch (id) {
+    case 'uppercase': S.text = S.text.toUpperCase(); closeBar(); break;
+    case 'lowercase': S.text = S.text.toLowerCase(); closeBar(); break;
+    case 'sortLines': S.text = S.text.split('\n').sort().join('\n'); closeBar(); break;
+    case 'spelling': S.spell = true; renderStage(); emit('acted', id); return;
+    case 'translate': case 'calculate': case 'convert': case 'currency':
+      S.copied = id; renderStage(); emit('acted', id); later(() => { closeBar(); renderStage(); }, 1100); return;
+    default: {
+      const T = { search: 'Google opens in your browser with this text.', openLink: 'Your browser opens www.example.org/menu.', dictionary: 'The Mac’s Dictionary opens on this word.',
+        reveal: 'Finder shows the file.', paragon: 'The text is in PARAGON’s Inbox, as one line.', calendar: 'AMS Calendar Menu opens on “New event from text”.', pastePlain: 'The clipboard is pasted without fonts and colours.' };
+      closeBar(); renderStage(); toast(T[id] || ''); emit('acted', id); return; }
+  }
+  renderStage(); emit('acted', id);
+}
+function numPick(id) { S.flash = id; renderStage(); emit('pick', id); later(() => { S.flash = null; act(id); }, 250); }
+function mark() {
+  if (S.bar) { closeBar(); S.marked = false; renderStage(); emit('bar-close'); return; }
+  if (!S.barOn) { S.marked = true; renderStage(); toast('The list is switched off in Settings › General.'); return; }
+  S.marked = true;
+  if (S.cmd) { S.cmd = false; renderStage(); toast('The list stayed away this one time.'); emit('away'); return; }
+  S.bar = true; renderStage(); emit('bar-open');
+}
+function hotkey() { if (!S.marked) { toast('Beep: nothing is marked.'); return; } S.bar = true; S.spell = false; renderStage(); emit('bar-open'); }
+
+const stage = document.getElementById('stage');
+stage.addEventListener('click', ev => {
+  if (S.bar && !S.settings && !ev.target.closest('.tm-bar, .tm-practice')) { closeBar(); S.marked = false; renderStage(); emit('bar-close'); return; }
+  const el = ev.target.closest('[data-act]'); if (!el) return;
+  const a = el.dataset.act, id = el.dataset.id;
+  switch (a) {
+    case 'mark': if (!S.settings) mark(); break;
+    case 'pick': act(id); break;
+    case 'num': numPick(id); break;
+    case 'p-esc': closeBar(); S.marked = false; renderStage(); emit('bar-close'); break;
+    case 'p-shift': S.marked = true; S.bar = true; renderStage(); emit('bar-open'); break;
+    case 'p-hotkey': hotkey(); break;
+    case 'p-cmd': S.cmd = !S.cmd; renderStage(); emit('cmd'); break;
+    case 'p-open': set({ settings: true, spage: 'general' }); S.snap = snapshot(); renderStage(); emit('settings'); break;
+    case 'spage': S.spage = el.dataset.p; renderStage(); emit('spage', S.spage); break;
+    case 'tg': { const k = el.dataset.k; S[k] = !S[k]; renderStage(); emit('tg', { k, on: S[k] }); break; }
+    case 'priv': S.trusted = true; renderStage(); toast('System Settings opens on Accessibility. Switch AMS Text Mate on there.'); emit('privacy'); break;
+    case 'swb': { const was = S.off.includes(id); S.off = was ? S.off.filter(x => x !== id) : S.off.concat(id); renderStage(); emit('sw', { id, on: was }); break; }
+    case 'hd': S.order = [id].concat(S.order.filter(x => x !== id)); renderStage(); emit('moved', id); break;
+    case 'add-app': if (!S.apps.includes('Sketch Pad')) S.apps.push('Sketch Pad'); renderStage(); emit('app-add'); break;
+    case 'rm-app': S.apps.splice(+id, 1); renderStage(); emit('app-remove'); break;
+    case 'save': S.settings = false; S.snap = snapshot(); renderStage(); emit('save'); break;
+    case 'cancel': if (S.snap) Object.assign(S, JSON.parse(S.snap)); S.settings = false; renderStage(); emit('settings-close'); break;
+    default: break;
+  }
+});
+document.addEventListener('keydown', ev => {
+  if (ev.target.tagName === 'INPUT') return;
+  if (ev.key === 'Escape') {
+    if (S.bar && !S.settings) { closeBar(); S.marked = false; renderStage(); emit('bar-close'); }
+    else if (S.settings) { if (S.snap) Object.assign(S, JSON.parse(S.snap)); S.settings = false; renderStage(); emit('settings-close'); }
+  } else if (S.bar && !S.settings && /^[1-9]$/.test(ev.key) && !ev.metaKey && !ev.ctrlKey && !ev.altKey) {
+    const l = barLines().find(x => x.n === +ev.key); if (l) numPick(l.id);
+  } else if (ev.ctrlKey && ev.altKey && ev.code === 'KeyT') { ev.preventDefault(); hotkey(); }
+});
+
+/* ---------- Lessons (see → try → check). Every step's setup resets what that step needs. ---------- */
+const LESSONS = [
+  { title: 'Marking text', icon: 'cursor', steps: [
+    { kind: 'look', head: 'It waits in the background', text: 'AMS Text Mate has no Dock icon and no menu bar icon. It watches for marked text, in any app. Here the pretend app is a note.', target: 'doc', setup: () => scene({}) },
+    { kind: 'try', head: 'Mark a line', text: 'On your Mac you drag across the text. In this practice copy, click the line.', hint: 'A double-click marks a word, a triple-click a line, and a click followed by a Shift-click marks everything between.', target: 'mark', setup: () => scene({}), wait: 'bar-open', ok: 'A small list of buttons appears just above the marked text.' },
+    { kind: 'look', head: 'The list', text: 'Each line has a coloured sign, its words, and a number on the right. The list stands just above the text, or below it when there is no room above.', target: 'bar', setup: () => scene({ bar: true }) },
+    { kind: 'try', head: 'One click', text: 'Click “UPPER”.', target: 'ln-uppercase', setup: () => scene({ bar: true }), wait: 'acted', when: d => d === 'uppercase', ok: 'The marked text is now in capitals, in place, and the list went away. Next time UPPER would not show: the text is already all capitals.' },
+    { kind: 'look', head: 'Only what fits', text: 'This is a web page: you cannot type here. The blue buttons that edit the text are missing, because they work only where you can type. The list shows only the buttons that fit the text.', target: 'bar', setup: () => scene({ bar: true, typing: false }) },
+    { kind: 'try', head: 'Close the list', text: 'Click anywhere else in the note.', target: 'fill', setup: () => scene({ bar: true }), wait: 'bar-close', ok: 'The list goes away on a click anywhere, any key press, a scroll, or a switch to another app.' },
+    { kind: 'check', head: 'Quick check', text: 'Which of these brings the list?', answers: ['Drag, double-click, triple-click, or click then Shift-click', 'Only a drag', 'Only a double-click'], right: 0, ok: 'Right. Any way of marking with the mouse works.', setup: () => scene({}) },
+  ]},
+  { title: 'Number keys and keyboard', icon: 'keys', steps: [
+    { kind: 'try', head: 'Pick with a number', text: 'Press 2 on the keyboard to pick “lower”. Here, click the number 2.', target: 'num-lowercase', setup: () => scene({ bar: true }), wait: 'pick', when: d => d === 'lowercase', ok: 'The line lights up for a moment in its colour, then acts. The number is not typed into your text.' },
+    { kind: 'look', head: 'A button keeps its number', text: 'This text has no Dictionary line, but PARAGON is still 6 and Calendar 7. A number is the button’s place in your order, whatever else the list shows. Only the first nine switched-on buttons have a number.', target: 'bar', setup: () => scene({ bar: true }) },
+    { kind: 'check', head: 'Quick check', text: 'Dictionary is not in the list. Which number does PARAGON have?', answers: ['6', '5', '4'], right: 0, ok: 'Right. 6, as always, so your fingers learn it.', setup: () => scene({ bar: true }) },
+    { kind: 'try', head: 'Escape', text: 'The list is up. Press “Press Escape” in the practice box.', target: 'p-esc', setup: () => scene({ bar: true, practice: ['esc'] }), wait: 'bar-close', ok: 'Escape closes the list without doing anything. While the list is up, the keys 1 to 9 and Escape belong to it.' },
+    { kind: 'try', head: 'Mark with the keyboard', text: 'Press “Hold Shift, mark with the arrow keys, let go of Shift”.', hint: 'The list appears a moment after you let go of Shift.', target: 'p-shift', setup: () => scene({ practice: ['shift'] }), wait: 'bar-open', ok: 'The list comes. In apps that do not say where the text is (Chrome, Notion, Obsidian, Claude, Spark), it appears at the mouse pointer.' },
+    { kind: 'try', head: 'The key ⌃ ⌥ T', text: 'The text is marked, but no list is up. Press “Press ⌃ ⌥ T”.', target: 'p-hotkey', setup: () => scene({ marked: true, practice: ['hotkey'] }), wait: 'bar-open', ok: 'The list comes for the marked text. With nothing marked, the Mac beeps.' },
+    { kind: 'try', head: 'Hold ⌘', text: 'Press “Hold ⌘ while marking”.', target: 'p-cmd', setup: () => scene({ practice: ['cmd'] }), wait: 'cmd', ok: 'Now mark the line, with ⌘ still held.' },
+    { kind: 'try', head: 'Mark with ⌘ held', text: 'Click the line.', target: 'mark', setup: () => scene({ cmd: true, practice: ['cmd'] }), wait: 'away', ok: 'No list, this one time. The next marking brings it back.' },
+  ]},
+  { title: 'The 15 buttons', icon: 'grid', steps: [
+    { kind: 'try', head: 'Spelling (blue)', text: 'Blue buttons edit the text. Spelling shows for one misspelled word. Click “Spelling”.', target: 'ln-spelling', setup: () => scene({ sample: 'word', bar: true }), wait: 'acted', when: d => d === 'spelling', ok: 'The list now shows suggestions, counted 1, 2 from the top. A click on one replaces the word. UPPER, lower, Sort lines and Paste plain are the other blue buttons.' },
+    { kind: 'try', head: 'Translate (orange)', text: 'Orange buttons look it up. Translate shows the translation in the list at once. Click the line.', target: 'ln-translate', setup: () => scene({ bar: true }), wait: 'acted', when: d => d === 'translate', ok: 'English goes to Swedish, everything else to English. The click copied the answer: a tick and “Copied”. The first time, the Mac may ask to download a language.' },
+    { kind: 'try', head: 'Open link', text: 'The marked text holds a web address. Click “Open link”.', target: 'ln-openLink', setup: () => scene({ sample: 'link', bar: true }), wait: 'acted', when: d => d === 'openLink', ok: 'Your browser opens each address found, also without https.' },
+    { kind: 'look', head: 'Search, Dictionary, Reveal', text: 'Search always shows and opens a Google search. Dictionary shows for one word and opens the Mac’s Dictionary. Reveal in Finder shows when the text is a path to a file or folder that exists.', target: 'ln-reveal', setup: () => scene({ sample: 'path', bar: true }) },
+    { kind: 'try', head: 'Calculate (green)', text: 'Green buttons work something out. The line already says the answer. Click it.', target: 'ln-calculate', setup: () => scene({ sample: 'sum', bar: true }), wait: 'acted', when: d => d === 'calculate', ok: 'A click copies only the answer; your text stays as it is. Convert does the same for 12 kg (26.5 lb) and In kronor for €79.' },
+    { kind: 'try', head: 'PARAGON (purple)', text: 'Purple buttons send the text to another app. Click “PARAGON”.', target: 'ln-paragon', setup: () => scene({ bar: true }), wait: 'acted', when: d => d === 'paragon', ok: 'The text goes into PARAGON’s Inbox as one line.' },
+    { kind: 'try', head: 'Calendar', text: 'Click “Calendar”.', target: 'ln-calendar', setup: () => scene({ sample: 'meet', bar: true }), wait: 'acted', when: d => d === 'calendar', ok: 'AMS Calendar Menu opens on “New event from text”. It needs AMS Calendar Menu 0.8 or newer.' },
+    { kind: 'check', head: 'Quick check', text: 'You mark “12 kg”. Which green button shows?', answers: ['Convert', 'Calculate', 'In kronor'], right: 0, ok: 'Right: a number and a unit. Calculate needs a sum, In kronor an amount in another money.', setup: () => scene({ sample: 'unit', bar: true }) },
+  ]},
+  { title: 'Settings', icon: 'gear', steps: [
+    { kind: 'try', head: 'Open Settings', text: 'There is no icon to click. Press “Open AMS Text Mate again” in the practice box.', target: 'p-open', setup: () => scene({ practice: ['open'] }), wait: 'settings', ok: 'Settings has five pages: General, Buttons, Apps, How it works and What’s new.' },
+    { kind: 'try', head: 'The permission', text: 'The Mac does not allow the app yet (orange triangle). Click “Open Privacy Settings”.', hint: 'General also holds the list on or off, the key ⌃ ⌥ T, Open at login, the version and Quit.', target: 'priv', setup: () => scene({ settings: true, trusted: false }), wait: 'privacy', ok: 'On your Mac, switch AMS Text Mate on there. Then the line gets a green tick. Without it the Mac does not tell which text is marked.' },
+    { kind: 'try', head: 'The Buttons page', text: 'Click “Buttons”.', target: 'pg-buttons', setup: () => scene({ settings: true }), wait: 'spage', when: d => d === 'buttons', ok: 'All 15 buttons, in four colours. The coloured circle with a number is the key for that button.' },
+    { kind: 'try', head: 'Switch a button off', text: 'Switch “UPPER” off.', target: 'sw-uppercase', setup: () => scene({ settings: true, spage: 'buttons' }), wait: 'sw', when: d => d.id === 'uppercase' && !d.on, ok: 'It no longer shows in the list. “lower” is now 1, and Sort lines, which had no number, gets 9.' },
+    { kind: 'try', head: 'Put them in your order', text: 'Click the three lines beside “Calculate”.', hint: 'On your Mac you drag the three lines up or down. In this practice copy a click moves the button to the top.', target: 'hd-calculate', setup: () => scene({ settings: true, spage: 'buttons' }), wait: 'moved', when: d => d === 'calculate', ok: 'Calculate is now 1 and the others move down one place. A number follows the place, not the button.' },
+    { kind: 'try', head: 'Apps where it stays away', text: 'Click “Add app…”.', target: 'add-app', setup: () => scene({ settings: true, spage: 'apps' }), wait: 'app-add', ok: 'On your Mac you choose the app from the Mac. To start with: Jump Desktop, Autodesk Fusion, Final Cut Pro and Motion. It also stays away in password fields.' },
+    { kind: 'try', head: 'Save', text: 'You changed something. Click “Save”.', target: 'save', setup: () => scene({ settings: true, spage: 'buttons' }), wait: 'save', ok: 'Save keeps your changes. Cancel, or Escape on the Mac, throws them away.' },
+  ]},
+  { title: 'Signs in this app', icon: 'sign', steps: [
+    { kind: 'try', head: 'How it works', text: 'Click “How it works” in Settings.', target: 'pg-guide', setup: () => scene({ settings: true }), wait: 'spage', when: d => d === 'guide', ok: 'Five parts, each with a picture of the real screen, then “Signs in this app”.' },
+    { kind: 'look', head: 'Four colours', text: 'Blue edits the text. Orange looks it up. Green works something out. Purple sends it to another app. The same colours are on the list and in Settings › Buttons.', target: 'sg-groups', setup: () => scene({ settings: true, spage: 'guide' }) },
+    { kind: 'look', head: 'Marks in the list', text: 'A number on the right: press it to pick the line. An answer line, like = 147: a click copies the answer. A tick with “Copied”: the answer is on the clipboard.', target: 'sg-line', setup: () => scene({ settings: true, spage: 'guide' }) },
+    { kind: 'look', head: 'Marks in Settings', text: 'Green tick: the Mac allows the app. Orange triangle: not yet. The switch beside a button shows it in the list or not. Three lines: drag to put the buttons in your order.', target: 'sg-set', setup: () => scene({ settings: true, spage: 'guide' }) },
+    { kind: 'check', head: 'Quick check', text: 'Settings shows an orange triangle. What does it mean?', answers: ['The Mac does not allow the app yet', 'A button is switched off', 'The list is too long'], right: 0, ok: 'Right. Open Privacy Settings and switch AMS Text Mate on.', setup: () => scene({ settings: true, trusted: false }) },
+  ]},
+];
+
+/* ---------- Tour engine (reusable) ---------- */
+let ci = 0, si = 0, solved = false, targetOff = false;
+const store = { get(k) { try { return localStorage.getItem(k) } catch { return null } }, set(k, v) { try { localStorage.setItem(k, v) } catch {} } };
+let doneChapters = new Set(JSON.parse(store.get('textmate-done') || '[]'));
+
+function emit(name, data) {
+  const st = LESSONS[ci]?.steps[si]; if (!st || solved || st.kind !== 'try') return;
+  if (st.on && st.on[name]) { markTarget(st.on[name]); return; }
+  if ((st.wait === name || st.alt === name) && (!st.when || st.when(data))) succeed(st.ok);
+}
+function succeed(msg) {
+  solved = true; targetOff = true; const fb = document.getElementById('fb'); if (fb) { fb.textContent = '✓ ' + msg; fb.className = 'feedback'; }
+  const nx = document.getElementById('next'); if (nx) { nx.disabled = false; nx.focus({ preventScroll: true }); }
+  markTarget();
+}
+let curTarget = null;
+function markTarget(t) {
+  if (t !== undefined) curTarget = t;
+  document.querySelectorAll('.target').forEach(e => e.classList.remove('target'));
+  if (!curTarget || targetOff) return;
+  const q = n => document.querySelector(`#stage [data-t="${CSS.escape(n)}"]`);
+  // If the thing to click is out of sight (a window was closed), point at the way back to it.
+  const el = q(curTarget) || (S.settings ? (q('cancel') || q('done')) : q('mark'));
+  if (el) {
+    el.classList.add('target');
+    const pane = el.closest('.tm-pane');
+    if (pane && pane !== el) { let top = 0, n = el; while (n && n !== pane) { top += n.offsetTop; n = n.offsetParent; } const bot = top + el.offsetHeight; if (top < pane.scrollTop || bot > pane.scrollTop + pane.clientHeight) pane.scrollTop = Math.max(0, top - 40); }
+  }
+}
+function renderRail() {
+  const total = LESSONS.reduce((n, l) => n + l.steps.length, 0);
+  const before = LESSONS.slice(0, ci).reduce((n, l) => n + l.steps.length, 0) + si;
+  document.getElementById('rail').innerHTML = `<div class="brand">${tile(40)}<div><h1>AMS Text Mate Tour</h1><small>Written for AMS Text Mate 0.1.3 (build 4)</small></div></div>
+    ${LESSONS.map((l, i) => `<button class="chap ${i === ci ? 'cur' : ''} ${doneChapters.has(i) ? 'done' : ''}" data-ch="${i}">${icon(l.icon)}<span>${l.title}</span><span class="n">${doneChapters.has(i) ? '✓' : l.steps.length + ' steps'}</span></button>`).join('')}
+    <button class="chap ${ci === LESSONS.length ? 'cur' : ''}" data-ch="${LESSONS.length}">${icon('trophy')}<span>On your Mac</span></button>
+    <div class="bar"><i style="width:${Math.round(100 * Math.min(before, total) / total)}%"></i></div>
+    <p class="railnote">Everything here is a practice copy. Nothing changes on your Mac.</p>`;
+}
+document.getElementById('rail').addEventListener('click', e => { const b = e.target.closest('[data-ch]'); if (b) goChapter(+b.dataset.ch); });
+
+function goChapter(i) {
+  ci = i; si = 0; clearTimers(); S = START();
+  const L = LESSONS[i]; if (L && L.setup) L.setup();   // bring the pretend Mac to where that chapter starts
+  renderStep();
+}
+
+function renderStep() {
+  renderRail();
+  const coach = document.getElementById('coach'), fin = document.getElementById('finish');
+  if (ci >= LESSONS.length) { renderFinish(); coach.hidden = true; return; }
+  coach.hidden = false; fin.hidden = true;
+  const L = LESSONS[ci], st = L.steps[si];
+  solved = st.kind === 'look'; targetOff = false;
+  if (st.setup) st.setup();
+  S.toast = '';
+  const kindName = { look: 'Look', try: 'Try it', check: 'Check' }[st.kind];
+  coach.innerHTML = `<div class="eyebrow">${icon(L.icon)} ${esc(L.title)} <span class="kind">· ${kindName} · step ${si + 1} of ${L.steps.length}</span></div>
+    <div><h2>${esc(st.head)}</h2><p>${esc(st.text)}</p>${st.hint ? `<p style="color:var(--muted);font-size:13px">${esc(st.hint)}</p>` : ''}</div>
+    <div class="btns">${ci + si > 0 ? '<button class="btn ghost" id="back">Back</button>' : ''}<button class="btn main-b" id="next" ${solved ? '' : 'disabled'}>${si === L.steps.length - 1 ? 'Finish chapter' : 'Next'}</button></div>
+    ${st.kind === 'check' ? `<div class="answers">${st.answers.map((a, i) => `<button class="ans" data-a="${i}">${esc(a)}</button>`).join('')}</div>` : ''}
+    <p class="feedback" id="fb"></p>`;
+  curTarget = st.target || null;
+  renderStage();
+  if (st.kind === 'check') coach.querySelectorAll('.ans').forEach(b => b.onclick = () => {
+    const fb = document.getElementById('fb');
+    if (+b.dataset.a === st.right) { coach.querySelectorAll('.ans').forEach(x => x.disabled = true); b.classList.add('right'); succeed(st.ok); }
+    else { b.classList.add('wrong'); fb.textContent = 'Not quite. Try another answer.'; fb.className = 'feedback no'; }
+  });
+  document.getElementById('next').onclick = next;
+  const bk = document.getElementById('back'); if (bk) bk.onclick = back;
+}
+function next() {
+  const L = LESSONS[ci];
+  if (si < L.steps.length - 1) { si++; renderStep(); return; }
+  doneChapters.add(ci); store.set('textmate-done', JSON.stringify([...doneChapters]));
+  goChapter(ci + 1);
+}
+function back() { if (si > 0) { si--; renderStep(); } else if (ci > 0) { goChapter(ci - 1); } }
+
+function renderFinish() {
+  const fin = document.getElementById('finish'); fin.hidden = false;
+  clearTimers(); S = START(); curTarget = null; renderStage();
+  const items = ['Open System Settings › Privacy & Security › Accessibility and check that AMS Text Mate is on. In its Settings › General, look for the green tick.',
+    'Mark a line of text in a note with the mouse and look at the list above it.',
+    'Press the number of UPPER (1) and watch the line light up. Then mark again and press 2 for lower.',
+    'Mark 3*45+12, click the line “= 147”, and look for the tick and “Copied”. Paste somewhere to see 147.',
+    'Hold Shift, mark a word with the arrow keys, let go of Shift. Then press ⌃ ⌥ T.',
+    'Hold ⌘ while marking: the list should stay away this one time.',
+    'In Settings › Buttons, drag one button to the top and watch the numbers change. Switch one off, then press Save.',
+    'Click into a password field and mark something: no list should come.',
+    'Look at Settings › Apps and decide which apps the list should stay away in.'];
+  let ticks = JSON.parse(store.get('textmate-real') || '[]');
+  fin.innerHTML = `<h3>Now try it on your real Mac</h3>${items.map((t, i) => `<label><input type="checkbox" id="real-${i}" ${ticks.includes(i) ? 'checked' : ''}><span>${esc(t)}</span></label>`).join('')}
+    <div style="display:flex;gap:8px;margin-top:12px"><button class="btn main-b" id="again">Start the tour again</button></div>`;
+  fin.querySelectorAll('input').forEach((c, i) => c.onchange = () => { ticks = ticks.filter(x => x !== i); if (c.checked) ticks.push(i); store.set('textmate-real', JSON.stringify(ticks)); });
+  document.getElementById('again').onclick = () => goChapter(0);
+}
+
+/* Fit the 960×560 pretend Mac into its box */
+function fit() { const box = document.getElementById('stagebox'); document.getElementById('stage').style.transform = `scale(${box.clientWidth / 960})`; }
+new ResizeObserver(fit).observe(document.getElementById('stagebox'));
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.tagName !== 'INPUT') { const n = document.getElementById('next'); if (n && !n.disabled && document.activeElement !== n) n.click(); } });
+goChapter(0); fit();
+</script>

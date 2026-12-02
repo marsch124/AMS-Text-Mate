@@ -84,7 +84,7 @@ For all three the answer stands in the list at once, a click copies only the ans
 
 Text put in these two addresses is percent-encoded (letters, digits and `- . _ ~` stay). For PARAGON and Search, all line ends and runs of spaces become one space; for Calendar the text is only trimmed.
 
-The order of the buttons when nothing is changed is the order above (Paste plain first, Calendar last). The order is a list that always holds each button once; a button added by a later version goes to the end.
+The order of the buttons when nothing is changed (since 0.1.3, `freshOrder`): UPPER, lower, Search, Translate, Dictionary, PARAGON, Calendar, Paste plain, Spelling, Sort lines, Open link, Reveal in Finder, Calculate, Convert, In kronor — so the first nine get the keys 1–9. The order is a list that always holds each button once; a button added by a later version goes to the end.
 
 ## 5. Rules in detail
 

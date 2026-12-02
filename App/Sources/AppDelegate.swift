@@ -34,7 +34,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         watcher.onMark = { [weak self] g, down, up in self?.marked(g, down: down, up: up) }
         watcher.onKeyMark = { [weak self] in self?.keyMarked() }
-        watcher.keysTaken = { [weak self] in self?.bar.panel.isVisible ?? false }
+        watcher.keysTaken = { [weak self] code in self?.bar.takes(code) ?? false }
         watcher.onDismiss = { [weak self] why, time in
             guard let self else { return }
             if why == "key" && time <= self.bar.ignoreKeysBefore { return }

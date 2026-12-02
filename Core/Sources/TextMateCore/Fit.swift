@@ -17,7 +17,7 @@ public struct Context {
 }
 
 public enum Fit {
-    /// Which buttons show for this marked text, in ButtonID order, limited to `enabled`.
+    /// Which buttons show for this marked text, in the order of `enabled` (the user's order), limited to it.
     public static func buttons(for c: Context, enabled: [ButtonID] = ButtonID.allCases) -> [ButtonID] {
         let text = c.text
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -49,7 +49,8 @@ public enum Fit {
             case .paragon, .calendar: return true
             }
         }
-        return ButtonID.allCases.filter { enabled.contains($0) && fits($0) }
+        var seen = Set<ButtonID>()
+        return enabled.filter { seen.insert($0).inserted && fits($0) }
     }
 
     private static func isPlainWord(_ s: String) -> Bool {

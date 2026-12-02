@@ -17,17 +17,19 @@ struct BarLine: Identifiable {
     var isGuess = false
     var busy = false
     var copied = false
+    /// The number key that picks this line (1–9), or none.
+    var number: Int?
 }
 
 final class BarModel: ObservableObject {
     @Published var lines: [BarLine] = []
     @Published var over: String?
+    /// The line just picked by its number key: it lights up for a moment.
+    @Published var flash: String?
     /// Set to start a translation of `translateText`.
     @Published var translation: TranslationSession.Configuration?
     var translateText = ""
     var tap: (BarLine) -> Void = { _ in }
-    /// The list came up with this many lines, or went away (0): the number keys follow it.
-    var shown: (Int) -> Void = { _ in }
     var resized: () -> Void = {}
 
     /// The list's height changed: fit the window once SwiftUI has laid the new lines out.
@@ -48,8 +50,8 @@ struct BarList: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            ForEach(Array(model.lines.enumerated()), id: \.element.id) { i, line in
-                row(line, number: i < 9 ? i + 1 : nil)
+            ForEach(model.lines) { line in
+                row(line, number: line.number)
             }
         }
         .frame(width: 204).padding(.vertical, 5)
@@ -102,7 +104,7 @@ struct BarList: View {
         }
         .padding(.vertical, 4).padding(.horizontal, 10)
         .frame(minHeight: 24)
-        .background(RoundedRectangle(cornerRadius: 5).fill(colour.opacity(model.over == line.id ? 0.16 : 0)).padding(.horizontal, 4))
+        .background(RoundedRectangle(cornerRadius: 5).fill(colour.opacity(model.flash == line.id ? 0.4 : model.over == line.id ? 0.16 : 0)).padding(.horizontal, 4))
         .contentShape(Rectangle())
         .onHover { inside in
             if inside { model.over = line.id } else if model.over == line.id { model.over = nil }
@@ -150,7 +152,7 @@ final class BarPanel: NSPanel {
     private var lastAnchor = CGRect.zero
     private var lastTap: (BarLine) -> Void = { _ in }
     /// Told how many lines are up whenever the list comes up, changes or goes away (0).
-    var onShown: (Int) -> Void = { _ in }
+    var onShown: ([Int]) -> Void = { _ in }
 
     /// Other lines at the same marked text (spelling suggestions).
     func swap(lines: [BarLine]) {
@@ -175,7 +177,7 @@ final class BarPanel: NSPanel {
         setFrame(NSRect(origin: place.origin, size: size), display: true)
         invalidateShadow()
         orderFrontRegardless()
-        onShown(lines.count)
+        onShown(lines.compactMap(\.number))
     }
 
     /// The list changed its height (an answer arrived): keep the edge next to the text where it is.
@@ -196,6 +198,6 @@ final class BarPanel: NSPanel {
 
     func hide() {
         if isVisible { orderOut(nil) }
-        onShown(0)
+        onShown([])
     }
 }

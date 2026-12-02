@@ -59,6 +59,8 @@ final class NumberKeys {
     private var refs: [EventHotKeyRef] = []
     private var handler: EventHandlerRef?
     private(set) var active = false
+    /// The key codes held right now.
+    private(set) var taken: Set<UInt16> = []
 
     init() {
         var spec = EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyPressed))
@@ -77,20 +79,18 @@ final class NumberKeys {
         }, 1, &spec, me, &handler)
     }
 
-    /// Takes the keys 1…`count` (at most 9) and Escape.
-    func take(count: Int) {
+    /// Takes the number keys the list shows (1–9) and Escape.
+    func take(numbers: [Int]) {
         release()
-        let n = min(count, 9)
-        guard n > 0 else { return }
         var pairs: [(UInt16, UInt32)] = [(Self.escape, 100)]
-        for i in 0..<n {
-            pairs.append((Self.digitCodes[i], UInt32(101 + i)))
-            pairs.append((Self.padCodes[i], UInt32(101 + i)))
+        for n in Set(numbers) where (1...9).contains(n) {
+            pairs.append((Self.digitCodes[n - 1], UInt32(100 + n)))
+            pairs.append((Self.padCodes[n - 1], UInt32(100 + n)))
         }
         for (code, number) in pairs {
             var ref: EventHotKeyRef?
             let id = EventHotKeyID(signature: HotKey.signature, id: number)
-            if RegisterEventHotKey(UInt32(code), 0, id, GetApplicationEventTarget(), 0, &ref) == noErr, let ref { refs.append(ref) }
+            if RegisterEventHotKey(UInt32(code), 0, id, GetApplicationEventTarget(), 0, &ref) == noErr, let ref { refs.append(ref); taken.insert(code) }
         }
         active = true
     }
@@ -98,6 +98,7 @@ final class NumberKeys {
     func release() {
         refs.forEach { UnregisterEventHotKey($0) }
         refs = []
+        taken = []
         active = false
     }
 

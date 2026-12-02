@@ -82,7 +82,8 @@ enum GuideData {
             GuideLine("Mark text with the mouse in any app."),
             GuideLine("A small list of buttons appears just above the marked text."),
             GuideLine("One click on a line acts on the marked text."),
-            GuideLine("Or press the number on the right of a line (1–9); Escape closes the list."),
+            GuideLine("Or press the number on the right of a line (1–9): the line lights up and acts; Escape closes the list."),
+            GuideLine("A button keeps its number whatever else the list shows."),
             GuideLine("The list shows only the buttons that fit the text."),
             GuideLine("It goes away when you click elsewhere, press a key, scroll or switch app."),
             GuideLine("Press ⌃ ⌥ T to bring the list for the marked text, also after marking with the keyboard."),
@@ -100,6 +101,7 @@ enum GuideData {
             GuideLine("Settings › Buttons has all 15 buttons in four colours."),
             GuideLine("The switch beside a button shows it in the list or not."),
             GuideLine("Drag a line by its handle to put the buttons in your order."),
+            GuideLine("The first nine switched-on buttons carry their number key 1–9; the rest have none."),
         ]),
         GuidePart(title: "Apps where it stays away", symbol: "nosign", colour: Palette.group(.lookUp), picture: "guide-apps", lines: [
             GuideLine("Settings › Apps lists the apps where the list never appears."),
@@ -133,6 +135,21 @@ enum GuideData {
 
     /// Newest first. A new version goes at the top.
     static let releases: [Release] = [
+        Release(version: "0.1.3", date: "2 December 2026", sections: [
+            ("New", [
+                "A line picked with its number key lights up for a moment in its colour, so you see what was picked.",
+                "Each button keeps the same number for good, whatever else the list shows. Before, the lines were counted 1, 2, 3 from the top, so a button's number changed with the text.",
+                "Settings › Buttons shows each button's number beside it.",
+            ]),
+            ("Changed", [
+                "The first nine switched-on buttons in Settings › Buttons get the numbers 1 to 9; the other six have no number. Drag a button into the top nine to give it a number.",
+                "New first order: UPPER 1, lower 2, Search 3, Translate 4, Dictionary 5, PARAGON 6, Calendar 7, Paste plain 8, Spelling 9; then Sort lines, Open link, Reveal in Finder, Calculate, Convert, In kronor (no number).",
+                "Spelling suggestions are still counted 1, 2, 3 from the top.",
+            ]),
+            ("Fixed", [
+                "The list now follows your order from Settings › Buttons. Before, dragging changed Settings but the list kept its own order.",
+            ]),
+        ]),
         Release(version: "0.1.2", date: "2 December 2026", sections: [
             ("New", [
                 "Every line in the list has a number on its right, 1 to 9, in the line's colour.",

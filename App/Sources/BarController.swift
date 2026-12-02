@@ -18,18 +18,26 @@ final class BarController {
         self.model = model
         numbers.onNumber = { [weak self] n in self?.pick(number: n) }
         numbers.onEscape = { [weak self] in self?.hide() }
-        panel.onShown = { [weak self] count in
+        panel.onShown = { [weak self] numbers in
             guard let self else { return }
-            if count > 0 && !AppModel.isDemo { self.numbers.take(count: count) } else { self.numbers.release() }
+            if self.panel.isVisible && !AppModel.isDemo { self.numbers.take(numbers: numbers) } else { self.numbers.release() }
         }
     }
 
-    /// Number key `n` picks the n-th line, as a click would.
+    /// True when the list holds this key right now (a number it shows, or Escape).
+    func takes(_ code: UInt16) -> Bool { panel.isVisible && numbers.taken.contains(code) }
+
+    /// Number key `n` picks the line that shows `n`, as a click would; the line lights up for a moment first.
     func pick(number n: Int) {
-        let lines = panel.model.lines
-        guard panel.isVisible, n >= 1, n <= lines.count else { return }
+        let shown = panel.model
+        guard panel.isVisible, let line = shown.lines.first(where: { $0.number == n }) else { return }
         model.log("key | number \(n)")
-        act(lines[n - 1])
+        shown.flash = line.id
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { [weak self] in
+            guard let self, self.panel.model === shown else { return }
+            shown.flash = nil
+            self.act(line)
+        }
     }
 
     func hide() { panel.hide() }
@@ -61,6 +69,7 @@ final class BarController {
         var out: [BarLine] = []
         for b in Fit.buttons(for: context(r), enabled: model.settings.shown) {
             var line = BarLine(id: b.rawValue, button: b, symbol: b.symbol, word: b.word)
+            line.number = model.settings.number(of: b)
             switch b {
             case .calculate:
                 guard let v = Calc.evaluate(r.text) else { continue }
@@ -112,7 +121,7 @@ final class BarController {
         case .spelling:
             let word = r.text.trimmingCharacters(in: .whitespacesAndNewlines)
             panel.swap(lines: guesses(word).enumerated().map { i, g in
-                BarLine(id: "guess\(i)", button: .spelling, symbol: "arrow.turn.down.right", word: g, isGuess: true)
+                BarLine(id: "guess\(i)", button: .spelling, symbol: "arrow.turn.down.right", word: g, isGuess: true, number: i + 1)
             })
         case .search: open(Outgoing.search(r.text)); hide()
         case .openLink: Links.find(in: r.text).forEach { open($0) }; hide()

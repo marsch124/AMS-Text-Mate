@@ -25,7 +25,12 @@ public struct TextMateSettings: Codable, Equatable, Sendable {
         AwayApp(id: "com.apple.FinalCut", name: "Final Cut Pro"),
         AwayApp(id: "com.apple.motionapp", name: "Motion"),
     ]
-    public static let fresh = TextMateSettings(barOn: true, order: ButtonID.allCases, off: [], stayAway: freshAway, openAtLogin: true)
+    /// The first order: the buttons used most get the numbers 1–9 (UPPER 1 … Calendar 7, Paste plain 8, Spelling 9).
+    public static let freshOrder: [ButtonID] = [
+        .uppercase, .lowercase, .search, .translate, .dictionary, .paragon, .calendar, .pastePlain, .spelling,
+        .sortLines, .openLink, .revealInFinder, .calculate, .convert, .currency,
+    ]
+    public static let fresh = TextMateSettings(barOn: true, order: freshOrder, off: [], stayAway: freshAway, openAtLogin: true)
 
     public init(barOn: Bool, order: [ButtonID], off: [ButtonID], stayAway: [AwayApp], openAtLogin: Bool) {
         self.barOn = barOn; self.order = order; self.off = off; self.stayAway = stayAway; self.openAtLogin = openAtLogin
@@ -59,6 +64,13 @@ public struct TextMateSettings: Codable, Equatable, Sendable {
 
     /// The buttons that may show, in the user's order.
     public var shown: [ButtonID] { order.filter { !off.contains($0) } }
+
+    /// A button's fixed number key (1–9): its place among the switched-on buttons in the user's order.
+    /// The same button always has the same number, whatever else the list shows; past the ninth there is none.
+    public func number(of b: ButtonID) -> Int? {
+        guard let i = shown.firstIndex(of: b), i < 9 else { return nil }
+        return i + 1
+    }
 
     /// True when the list must not appear by itself in this app.
     public func staysAway(bundleID: String?, name: String?) -> Bool {

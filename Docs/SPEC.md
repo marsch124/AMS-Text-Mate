@@ -60,7 +60,7 @@ Words used below: a "letter" is any letter; "one word" is text that, with spaces
 |---|---|---|
 | Search | always | opens a Google search for the text in the browser (the text made one line) |
 | Open link | the text holds a web address (see 5.4) | opens each address found |
-| Translate | the text has a letter | shows the English translation in the list; a click copies it. Uses the Mac's own translation; the first time, the Mac may ask to download a language |
+| Translate | the text has a letter | shows the translation in the list (English → Swedish, everything else → English; the app works out the language itself with the Mac's language recogniser, and for texts up to 25 letters with the Swedish and English spelling dictionaries; unknown language → "Language not recognised"; no answer after 8 s → "No translation"); a click copies it. Uses the Mac's own translation; the first time, the Mac may ask to download a language |
 | Dictionary | one word made only of letters, hyphens and apostrophes (with at least one letter) | opens the Mac's Dictionary on the word |
 | Reveal in Finder | the text looks like a path (5.5) and that file or folder exists | shows it in Finder |
 
@@ -155,3 +155,7 @@ The rules live in the Core package and have data tests: `swift test --package-pa
 - A list of folders for the file buttons.
 - The owner's own buttons.
 - Left out by his choice: Copy, Paste, Cut, Drafts, Claude, Craft, Google Translate page, CamelCamelCamel.
+
+## Changes in 0.1.1 (2 December 2026)
+- Translate: direction rule `TranslateWay` (Core), never lets the Mac guess the language (its own "choose a language" window came up for short texts), 8-second limit.
+- Keyboard marking: Shift + arrow keys (also Home, End, Page Up, Page Down), list appears 0.12 s after Shift is let go. Only accessibility is asked, never a copy. No place from the app → at the mouse pointer.

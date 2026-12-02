@@ -12,7 +12,13 @@ final class MouseWatcher {
     /// Something happened that closes the bar: a click elsewhere, a key, scrolling.
     var onDismiss: ((String, TimeInterval) -> Void)?
 
+    /// Text was probably marked with the keyboard: Shift was let go after Shift + arrow keys.
+    var onKeyMark: (() -> Void)?
+
     private var monitors: [Any] = []
+    private var shiftMarking = false
+    /// Arrow keys, Home, End, Page Up, Page Down.
+    private static let moveKeys: Set<UInt16> = [123, 124, 125, 126, 115, 119, 116, 121]
     private var downPoint = NSPoint.zero
     private var farthest: CGFloat = 0
     private var round = 0
@@ -21,12 +27,30 @@ final class MouseWatcher {
         guard monitors.isEmpty else { return }
         let mouse: NSEvent.EventTypeMask = [.leftMouseDown, .leftMouseDragged, .leftMouseUp, .rightMouseDown, .otherMouseDown, .scrollWheel]
         if let m = NSEvent.addGlobalMonitorForEvents(matching: mouse, handler: { [weak self] e in self?.handle(e) }) { monitors.append(m) }
-        if let k = NSEvent.addGlobalMonitorForEvents(matching: [.keyDown], handler: { [weak self] e in self?.onDismiss?("key", e.timestamp) }) { monitors.append(k) }
+        if let k = NSEvent.addGlobalMonitorForEvents(matching: [.keyDown, .flagsChanged], handler: { [weak self] e in self?.key(e) }) { monitors.append(k) }
     }
 
     func stop() {
         monitors.forEach { NSEvent.removeMonitor($0) }
         monitors = []
+    }
+
+    private func key(_ e: NSEvent) {
+        if e.type == .keyDown {
+            onDismiss?("key", e.timestamp)
+            if e.modifierFlags.contains(.shift) && Self.moveKeys.contains(e.keyCode) { shiftMarking = true }
+            else if !e.modifierFlags.contains(.shift) { shiftMarking = false }
+            return
+        }
+        // Shift let go after Shift + arrows: the marking is finished.
+        guard shiftMarking, !e.modifierFlags.contains(.shift) else { return }
+        shiftMarking = false
+        round += 1
+        let mine = round
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.12) { [weak self] in
+            guard let self, self.round == mine else { return }
+            self.onKeyMark?()
+        }
     }
 
     private func handle(_ e: NSEvent) {

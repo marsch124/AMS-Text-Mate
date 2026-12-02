@@ -33,6 +33,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         model.log("started \(AppModel.version) (\(AppModel.build))\(KeeperJob.openedByKeeper ? " · opened by the keeper" : "")")
 
         watcher.onMark = { [weak self] g, down, up in self?.marked(g, down: down, up: up) }
+        watcher.onKeyMark = { [weak self] in self?.keyMarked() }
         watcher.onDismiss = { [weak self] why, time in
             guard let self else { return }
             if why == "key" && time <= self.bar.ignoreKeysBefore { return }
@@ -122,6 +123,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if let r = reading.rect, BarPlace.believable(r, up: up) { anchor = r; from = "ax" }
         let shown = bar.show(reading, anchor: anchor)
         model.log("\(name) | \(bundle) | \(gesture.rawValue) | \(shown ? "SHOWN" : "NOTHING FITS") | \(detail) | chars=\(reading.text.count) | place=\(from) | \(ms) ms")
+    }
+
+    /// Marked with Shift + arrow keys. Only the Mac's accessibility is asked (never a copy), so nothing happens
+    /// in apps that do not say what is marked — the key ⌃ ⌥ T is there for those.
+    private func keyMarked() {
+        guard model.settings.barOn, let app = NSWorkspace.shared.frontmostApplication,
+              app.bundleIdentifier != Bundle.main.bundleIdentifier,
+              !model.settings.staysAway(bundleID: app.bundleIdentifier, name: app.localizedName),
+              !SelectionReader.secureTyping else { return }
+        let bundle = app.bundleIdentifier ?? "?", name = app.localizedName ?? "?"
+        let ax = SelectionReader.readAX(pid: app.processIdentifier)
+        guard let reading = ax.reading else {
+            model.log("\(name) | \(bundle) | keyboard | MISSED | ax=\(ax.miss?.rawValue ?? "-") role=\(ax.role ?? "-")")
+            return
+        }
+        let p = NSEvent.mouseLocation
+        let shown = bar.show(reading, anchor: reading.rect ?? CGRect(x: p.x, y: p.y - 9, width: 1, height: 18))
+        model.log("\(name) | \(bundle) | keyboard | \(shown ? "SHOWN" : "NOTHING FITS") | method=\(reading.method) role=\(ax.role ?? "-") | chars=\(reading.text.count) | place=\(reading.rect == nil ? "pointer" : "ax")")
     }
 
     private func keyPressed() {

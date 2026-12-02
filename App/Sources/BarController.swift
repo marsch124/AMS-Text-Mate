@@ -1,6 +1,7 @@
 import AppKit
 import Carbon.HIToolbox
 import Translation
+import NaturalLanguage
 import TextMateCore
 
 /// Turns marked text into the list's lines, and does what a clicked line says.
@@ -98,9 +99,31 @@ final class BarController {
         case .search: open(Outgoing.search(r.text)); hide()
         case .openLink: Links.find(in: r.text).forEach { open($0) }; hide()
         case .translate:
-            panel.model.translateText = r.text
-            panel.model.update("translate") { $0.busy = true; $0.word = "Translating…" }
-            panel.model.translation = TranslationSession.Configuration(source: nil, target: Locale.Language(identifier: "en"))
+            guard let way = translateWay(r.text) else {
+                model.log("translate | language not recognised | chars=\(r.text.count)")
+                panel.model.update("translate") { $0.word = "Language not recognised" }
+                return
+            }
+            model.log("translate | from=\(way.source) to=\(way.target) | chars=\(r.text.count)")
+            let shown = panel.model
+            shown.translateText = r.text
+            shown.update("translate") { $0.busy = true; $0.word = "Translating…" }
+            let source = Locale.Language(identifier: way.source), target = Locale.Language(identifier: way.target)
+            Task { @MainActor [weak self] in
+                // Only languages already on this Mac: anything else would put up the Mac's own download window.
+                guard await LanguageAvailability().status(from: source, to: target) == .installed else {
+                    shown.update("translate") { $0.busy = false; $0.word = "Language not on this Mac" }
+                    self?.model.log("translate | language pair not installed")
+                    return
+                }
+                shown.translation = TranslationSession.Configuration(source: source, target: target)
+            }
+            // Never left hanging: no answer after 8 seconds says so.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 8) { [weak self] in
+                guard shown.lines.first(where: { $0.id == "translate" })?.busy == true else { return }
+                shown.update("translate") { $0.busy = false; $0.word = "No translation" }
+                self?.model.log("translate | gave up after 8 s")
+            }
         case .dictionary:
             let word = Outgoing.oneLine(r.text)
             var allowed = CharacterSet.alphanumerics; allowed.insert(charactersIn: "-._~")
@@ -114,6 +137,21 @@ final class BarController {
         case .calendar: open(Outgoing.calendar(r.text)); hide()
         case .calculate, .convert, .currency: break   // these always carry an answer
         }
+    }
+
+    /// English goes to Swedish, everything else to English (rule: `TranslateWay`).
+    private func translateWay(_ text: String) -> (source: String, target: String)? {
+        let t = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        let recognizer = NLLanguageRecognizer()
+        recognizer.processString(t)
+        let detected = recognizer.dominantLanguage?.rawValue
+        func good(_ language: String) -> Bool {
+            var count = 0
+            let wrong = NSSpellChecker.shared.checkSpelling(of: t, startingAt: 0, language: language, wrap: false, inSpellDocumentWithTag: 0, wordCount: &count)
+            return wrong.location == NSNotFound
+        }
+        let short = t.count <= TranslateWay.shortLength
+        return TranslateWay.way(detected: detected, short: short, goodSwedish: short && good("sv"), goodEnglish: short && good("en"))
     }
 
     private func open(_ url: URL?) {

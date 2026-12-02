@@ -85,6 +85,7 @@ enum GuideData {
             GuideLine("The list shows only the buttons that fit the text."),
             GuideLine("It goes away when you click elsewhere, press a key, scroll or switch app."),
             GuideLine("Press ⌃ ⌥ T to bring the list for the marked text, also after marking with the keyboard."),
+            GuideLine("With the keyboard: hold Shift, mark with the arrow keys, let go of Shift."),
             GuideLine("Hold ⌘ while marking and the list stays away this one time."),
         ]),
         GuidePart(title: "Answers in the list", symbol: "equal.circle", colour: Palette.group(.workOut), picture: "guide-answers", lines: [
@@ -130,6 +131,21 @@ enum GuideData {
 
     /// Newest first. A new version goes at the top.
     static let releases: [Release] = [
+        Release(version: "0.1.1", date: "2 December 2026", sections: [
+            ("Fixed", [
+                "Translate did not work on a single word or a short text: the Mac put up its own window asking for the language. Now AMS Text Mate works out the language itself.",
+                "A translation that gets no answer stops after 8 seconds and says \"No translation\", instead of waiting for ever.",
+            ]),
+            ("Changed", [
+                "Translate now goes both ways: English text is translated to Swedish, everything else to English. Before, everything went to English.",
+                "When the language cannot be told, the line says \"Language not recognised\".",
+                "A language whose translation is not on this Mac yet says \"Language not on this Mac\". Download it in System Settings, General, Language & Region, Translation Languages.",
+            ]),
+            ("New", [
+                "Marking text with the keyboard brings the list too: hold Shift, mark with the arrow keys, let go of Shift. Before, only the mouse and the key ⌃ ⌥ T did.",
+                "In apps that do not say where the marked text is (Chrome, Notion, Obsidian, Claude, Spark), the list then appears at the mouse pointer.",
+            ]),
+        ]),
         Release(version: "0.1", date: "2 December 2026", sections: [
             ("The list", [
                 "Mark text with the mouse in any app: drag over words, double-click a word, triple-click a line, or click once and Shift-click.",
@@ -145,7 +161,7 @@ enum GuideData {
             ("The 15 buttons", [
                 "Blue, edit the text (only where you can type): Paste plain (pastes the clipboard without fonts and colours, only when the clipboard holds text), UPPER, lower, Sort lines (A to Z, needs two lines or more) and Spelling (for one misspelled word: shows suggestions, a click replaces the word).",
                 "Orange, look it up: Search (Google, in your browser), Open link (when the text holds a web address, also without https; opens each one), Translate, Dictionary (one word: opens the Mac's Dictionary) and Reveal in Finder (when the text is a file or folder path that exists).",
-                "Translate shows the English translation right in the list, and a click on it copies it. It uses the Mac's own translation; the first time, the Mac may ask to download a language.",
+                "Translate shows the translation right in the list (English to Swedish, everything else to English), and a click on it copies it. It uses the Mac's own translation; the first time, the Mac may ask to download a language.",
                 "Green, work it out: Calculate (3*45+12 shows = 147), Convert (12 kg shows 26.5 lb) and In kronor (€79 or 100 USD shows its value in Swedish kronor).",
                 "Convert knows kg and lb, g and oz, km and miles, m and ft, cm and inches, °C and °F, litres and US gallons, and km/h and mph.",
                 "In kronor uses the rates of the European Central Bank, fetched once a day. Nothing about you is sent.",

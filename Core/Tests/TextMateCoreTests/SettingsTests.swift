@@ -51,3 +51,18 @@ final class BarPlaceTests: XCTestCase {
         XCTAssertFalse(BarPlace.believable(CGRect(x: 0, y: 0, width: 50, height: 18), up: CGPoint(x: 430, y: 500)))
     }
 }
+
+final class TranslateWayTests: XCTestCase {
+    func testTranslateWay() {
+        // English goes to Swedish, everything else to English.
+        XCTAssertEqual(TranslateWay.way(detected: "en", short: false, goodSwedish: false, goodEnglish: true)?.target, "sv")
+        XCTAssertEqual(TranslateWay.way(detected: "sv", short: false, goodSwedish: true, goodEnglish: false)?.target, "en")
+        XCTAssertEqual(TranslateWay.way(detected: "de", short: false, goodSwedish: false, goodEnglish: false)?.source, "de")
+        // A short word: the dictionaries decide, whatever the guess says.
+        let word = TranslateWay.way(detected: "sv", short: true, goodSwedish: false, goodEnglish: true)
+        XCTAssertEqual(word?.source, "en"); XCTAssertEqual(word?.target, "sv")
+        // Good in both: the guess decides. No guess at all: no translation is tried.
+        XCTAssertEqual(TranslateWay.way(detected: "sv", short: true, goodSwedish: true, goodEnglish: true)?.target, "en")
+        XCTAssertNil(TranslateWay.way(detected: nil, short: true, goodSwedish: false, goodEnglish: false))
+    }
+}

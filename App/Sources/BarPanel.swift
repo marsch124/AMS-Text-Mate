@@ -230,8 +230,8 @@ final class BarPanel: NSPanel {
         lastTap = tap
         model = BarModel()
         model.lines = lines
-        // A second column that holds an answer (a sum, a time) opens by itself.
-        model.expanded = lines.dropFirst(BarModel.firstColumn).contains { $0.answer != nil || $0.busy }
+        // The second column is open from the start.
+        model.expanded = lines.count > BarModel.firstColumn
         model.tap = tap
         model.flip = { [weak self] in self?.onFlip() }
         model.openSettings = { [weak self] in self?.onSettings() }

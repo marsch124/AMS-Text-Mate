@@ -159,7 +159,7 @@ final class BarController {
             let path = Paths.expanded(r.text, home: NSHomeDirectory())
             NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: path)])
             hide()
-        case .paragon: open(Outgoing.paragon(r.text)); hide()
+        case .paragon: sendToParagon(Outgoing.paragon(r.text)); hide()
         case .calendar: open(Outgoing.calendar(r.text)); hide()
         case .calculate, .convert, .currency: break   // these always carry an answer
         }
@@ -209,6 +209,29 @@ final class BarController {
         }
         let short = t.count <= TranslateWay.shortLength
         return TranslateWay.way(detected: detected, short: short, goodSwedish: short && good("sv"), goodEnglish: short && good("en"))
+    }
+
+    /// PARAGON only takes the text when it is already running: a closed PARAGON is started first,
+    /// and the text follows once it is up (a link sent during its start-up is lost).
+    private func sendToParagon(_ url: URL?) {
+        guard let url else { return }
+        let id = "com.schabbauer.AMSPara"
+        if !NSRunningApplication.runningApplications(withBundleIdentifier: id).isEmpty { open(url); return }
+        guard let app = NSWorkspace.shared.urlForApplication(withBundleIdentifier: id) else { open(url); return }
+        model.log("paragon | not running, starting it first")
+        let config = NSWorkspace.OpenConfiguration()
+        config.activates = false
+        NSWorkspace.shared.openApplication(at: app, configuration: config) { _, _ in
+            // Wait until it is up (at most 15 s), then give it a moment to be ready for the link.
+            DispatchQueue.global().async {
+                for _ in 0..<30 {
+                    if !NSRunningApplication.runningApplications(withBundleIdentifier: id).isEmpty { break }
+                    Thread.sleep(forTimeInterval: 0.5)
+                }
+                Thread.sleep(forTimeInterval: 2.5)
+                DispatchQueue.main.async { self.open(url) }
+            }
+        }
     }
 
     private func open(_ url: URL?) {

@@ -141,6 +141,9 @@ enum GuideData {
                 "A swap button (two arrows) on the Translate answer translates the other way round, Swedish ↔ English; press again to go back.",
                 "Dictionary now shows the word's meaning right in the list (from the Mac's own dictionaries, cut at about 320 letters); a click copies the whole meaning.",
             ]),
+            ("Fixed", [
+                "PARAGON now takes the text also when it is closed: AMS Text Mate starts PARAGON first and sends the text once it is up. Before, the text only arrived when PARAGON was already running.",
+            ]),
             ("Changed", [
                 "The list is a tad larger: 244 points wide (was 204), text 14 point (was 13), lines a little taller.",
                 "Translate of one word shows both words, like \"screenshot → skärmdump\"; a click copies only the translation.",

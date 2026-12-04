@@ -142,8 +142,12 @@ final class BarController {
         case .pastePlain:
             guard let s = NSPasteboard.general.string(forType: .string) else { return }
             hide(); replace(with: s)
-        case .uppercase: hide(); replace(with: Transform.uppercase(r.text))
-        case .lowercase: hide(); replace(with: Transform.lowercase(r.text))
+        case .uppercase:
+            if r.editable { hide(); replace(with: Transform.uppercase(r.text)) }
+            else { copy(Transform.uppercase(r.text), line: line.id) }   // read-only text: the result goes on the clipboard
+        case .lowercase:
+            if r.editable { hide(); replace(with: Transform.lowercase(r.text)) }
+            else { copy(Transform.lowercase(r.text), line: line.id) }
         case .sortLines: hide(); replace(with: Transform.sortLines(r.text))
         case .spelling:
             let word = r.text.trimmingCharacters(in: .whitespacesAndNewlines)

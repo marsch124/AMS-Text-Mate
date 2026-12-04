@@ -8,7 +8,7 @@ final class TextMateCoreTests: XCTestCase {
 
     func testFit() {
         XCTAssertEqual(Fit.buttons(for: ctx("  ")), [])
-        XCTAssertEqual(Fit.buttons(for: ctx("Karin")), [.search, .translate, .dictionary, .paragon, .calendar])
+        XCTAssertEqual(Fit.buttons(for: ctx("Karin")), [.uppercase, .lowercase, .search, .translate, .dictionary, .paragon, .calendar])
         XCTAssertEqual(Fit.buttons(for: ctx("hello", editable: true, clip: true, miss: true)),
                        [.pastePlain, .uppercase, .spelling, .search, .translate, .dictionary, .paragon, .calendar])
         XCTAssertEqual(Fit.buttons(for: ctx("b\na", editable: true)).prefix(2), [.uppercase, .sortLines][...])

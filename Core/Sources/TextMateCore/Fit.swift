@@ -32,8 +32,8 @@ public enum Fit {
         func fits(_ b: ButtonID) -> Bool {
             switch b {
             case .pastePlain: return c.editable && c.clipboardHasText
-            case .uppercase: return c.editable && hasLetter && text.uppercased() != text
-            case .lowercase: return c.editable && hasLetter && text.lowercased() != text
+            case .uppercase: return hasLetter && text.uppercased() != text
+            case .lowercase: return hasLetter && text.lowercased() != text
             case .sortLines: return c.editable && nonEmptyLines >= 2
             case .spelling: return c.editable && oneWord && c.misspelled
             case .search: return true

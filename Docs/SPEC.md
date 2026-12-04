@@ -168,6 +168,7 @@ The rules live in the Core package and have data tests: `swift test --package-pa
 - Dictionary: `DCSCopyTextDefinition` (the Mac's own dictionaries) fills the line's answer, shown up to 320 characters + "…"; a click copies the whole meaning. No meaning → opens the Dictionary app (`dict://`) as before.
 - Larger list: 244 pt wide (was 204), 14 pt text, rows min 26 pt. Translate of one word shows "word → translation" (copy = translation only). Swap button (`arrow.left.arrow.right`, id `bar.flip`) on the Translate answer: `BarController.translate(_:flipped:)` runs the way reversed; each press toggles.
 - PARAGON: if com.schabbauer.AMSPara is not running, it is started without taking focus, and `amspara://capture` is opened 2.5 s after it appears (max 15 s wait); before, the link was sent at once and lost during start-up.
+- Letter keys (`ButtonID.letter`): PARAGON P, Calendar C, Translate T, Dictionary D, UPPER U, lower L. Shown in the circle instead of the number (the line's number is then nil); Carbon hot keys ids 200+ (A = 200) taken only while the list is up, like the numbers. Other buttons keep `number(of:)` (Search 3, Paste plain 8, Spelling 9 in the first order). Demo hook `.demo.number` also takes a letter.
 - Settings gear: a small `gearshape` (11 pt, grey, darker on hover, help "Settings", id `bar.gear`) in a foot row at the bottom right of the list. A click hides the list and opens the Settings window (`SettingsWindowController.show`). It has no number and is not part of the buttons.
 
 ## Changes in 0.1.3 (2 December 2026)

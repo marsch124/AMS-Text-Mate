@@ -59,3 +59,18 @@ public enum ButtonID: String, CaseIterable, Codable, Sendable {
         }
     }
 }
+
+public extension ButtonID {
+    /// A button's own letter key, shown in the list instead of a number. The others use their number (1–9).
+    var letter: String? {
+        switch self {
+        case .paragon: return "P"
+        case .calendar: return "C"
+        case .translate: return "T"
+        case .dictionary: return "D"
+        case .uppercase: return "U"
+        case .lowercase: return "L"
+        default: return nil
+        }
+    }
+}

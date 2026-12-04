@@ -66,3 +66,12 @@ final class TranslateWayTests: XCTestCase {
         XCTAssertNil(TranslateWay.way(detected: nil, short: true, goodSwedish: false, goodEnglish: false))
     }
 }
+
+final class LetterKeyTests: XCTestCase {
+    func testLettersAreUniqueAndOnlySix() {
+        let letters = ButtonID.allCases.compactMap(\.letter)
+        XCTAssertEqual(letters.sorted(), ["C", "D", "L", "P", "T", "U"])
+        XCTAssertEqual(ButtonID.paragon.letter, "P")
+        XCTAssertNil(ButtonID.pastePlain.letter)
+    }
+}

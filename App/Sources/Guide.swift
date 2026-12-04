@@ -82,8 +82,8 @@ enum GuideData {
             GuideLine("Mark text with the mouse in any app."),
             GuideLine("A small list of buttons appears just above the marked text."),
             GuideLine("One click on a line acts on the marked text."),
-            GuideLine("Or press the number on the right of a line (1–9): the line lights up and acts; Escape closes the list."),
-            GuideLine("A button keeps its number whatever else the list shows."),
+            GuideLine("Or press the letter or number on the right of a line: the line lights up and acts; Escape closes the list."),
+            GuideLine("A button keeps its key whatever else the list shows: P PARAGON, C Calendar, T Translate, D Dictionary, U UPPER, L lower; Search 3, Paste plain 8, Spelling 9."),
             GuideLine("The list shows only the buttons that fit the text."),
             GuideLine("It goes away when you click elsewhere, press a key, scroll or switch app."),
             GuideLine("Press ⌃ ⌥ T to bring the list for the marked text, also after marking with the keyboard."),
@@ -101,7 +101,7 @@ enum GuideData {
             GuideLine("Settings › Buttons has all 15 buttons in four colours."),
             GuideLine("The switch beside a button shows it in the list or not."),
             GuideLine("Drag a line by its handle to put the buttons in your order."),
-            GuideLine("The first nine switched-on buttons carry their number key 1–9; the rest have none."),
+            GuideLine("Six buttons have a letter key (P, C, T, D, U, L); the next ones keep a number key 1–9; the rest have none."),
         ]),
         GuidePart(title: "Apps where it stays away", symbol: "nosign", colour: Palette.group(.lookUp), picture: "guide-apps", lines: [
             GuideLine("Settings › Apps lists the apps where the list never appears."),
@@ -124,7 +124,7 @@ enum GuideData {
         GuideSign(sample: .symbol("magnifyingglass", Palette.group(.lookUp)), meaning: "Orange: a button that looks the text up."),
         GuideSign(sample: .symbol("equal.circle", Palette.group(.workOut)), meaning: "Green: a button that works something out."),
         GuideSign(sample: .symbol("tray.and.arrow.down", Palette.group(.sendTo)), meaning: "Purple: a button that sends the text to another app."),
-        GuideSign(sample: .capsule("1"), meaning: "A number on the right of a line: press it to pick that line."),
+        GuideSign(sample: .capsule("1"), meaning: "A number or letter on the right of a line: press that key to pick the line."),
         GuideSign(sample: .words("= 147", .primary), meaning: "An answer line: a click copies the answer."),
         GuideSign(sample: .symbol("checkmark", GuideColour.green), meaning: "A tick with \"Copied\" in the list: the answer is on the clipboard."),
         GuideSign(sample: .symbol("checkmark.circle", GuideColour.green), meaning: "Green tick in Settings: the Mac allows the app."),
@@ -138,6 +138,7 @@ enum GuideData {
         Release(version: "0.1.4", date: "4 December 2026", sections: [
             ("New", [
                 "A small gear at the bottom right of the list opens Settings, so you no longer need to open the app again to reach them.",
+                "Letter keys: P picks PARAGON, C Calendar, T Translate, D Dictionary, U UPPER, L lower. These lines show their letter instead of a number. Search (3), Paste plain (8) and Spelling (9) keep their numbers; the numbers of the six lettered buttons are no longer used.",
                 "A swap button (two arrows) on the Translate answer translates the other way round, Swedish ↔ English; press again to go back.",
                 "Dictionary now shows the word's meaning right in the list (from the Mac's own dictionaries, cut at about 320 letters); a click copies the whole meaning.",
             ]),

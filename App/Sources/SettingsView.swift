@@ -231,7 +231,7 @@ private struct ButtonsPage: View {
         VStack(alignment: .leading, spacing: 0) {
             PageHeader(page: .buttons)
             VStack(alignment: .leading, spacing: 4) {
-                Note("Drag to arrange. The list shows only the buttons that fit the marked text. The first nine switched-on buttons keep their number key 1–9.")
+                Note("Drag to arrange. The list shows only the buttons that fit the marked text. Six buttons have a letter key (P, C, T, D, U, L); the others keep their number key 1–9.")
                 HStack(spacing: 12) {
                     ForEach(legend, id: \.0) { g, name in
                         HStack(spacing: 4) {
@@ -250,8 +250,8 @@ private struct ButtonsPage: View {
                         Image(systemName: id.symbol).foregroundStyle(Palette.group(id.group)).frame(width: 20)
                         Text(id.word).font(.body)
                         Spacer()
-                        if let n = draft.number(of: id) {
-                            Text("\(n)").font(.system(size: 11, weight: .semibold).monospacedDigit())
+                        if let n = id.letter ?? draft.number(of: id).map(String.init) {
+                            Text(n).font(.system(size: 11, weight: .semibold).monospacedDigit())
                                 .foregroundStyle(.white).frame(width: 17, height: 17)
                                 .background(Circle().fill(Palette.group(id.group)))
                                 .help("Press \(n) to pick this button in the list")

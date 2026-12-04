@@ -50,12 +50,22 @@ final class NumberKeys {
     static let padCodes: [UInt16] = [kVK_ANSI_Keypad1, kVK_ANSI_Keypad2, kVK_ANSI_Keypad3, kVK_ANSI_Keypad4, kVK_ANSI_Keypad5,
                                      kVK_ANSI_Keypad6, kVK_ANSI_Keypad7, kVK_ANSI_Keypad8, kVK_ANSI_Keypad9].map { UInt16($0) }
     static let escape = UInt16(kVK_Escape)
+    /// Letter keys A…Z (alphabetical order here; key codes are not alphabetical).
+    static let letterCodes: [Character: UInt16] = [
+        "A": kVK_ANSI_A, "B": kVK_ANSI_B, "C": kVK_ANSI_C, "D": kVK_ANSI_D, "E": kVK_ANSI_E, "F": kVK_ANSI_F,
+        "G": kVK_ANSI_G, "H": kVK_ANSI_H, "I": kVK_ANSI_I, "J": kVK_ANSI_J, "K": kVK_ANSI_K, "L": kVK_ANSI_L,
+        "M": kVK_ANSI_M, "N": kVK_ANSI_N, "O": kVK_ANSI_O, "P": kVK_ANSI_P, "Q": kVK_ANSI_Q, "R": kVK_ANSI_R,
+        "S": kVK_ANSI_S, "T": kVK_ANSI_T, "U": kVK_ANSI_U, "V": kVK_ANSI_V, "W": kVK_ANSI_W, "X": kVK_ANSI_X,
+        "Y": kVK_ANSI_Y, "Z": kVK_ANSI_Z,
+    ].mapValues { UInt16($0) }
+    static let letterOrder = Array("ABCDEFGHIJKLMNOPQRSTUVWXYZ")
     /// Every key this takes while the list is up (the key watcher must not close the list for them).
     static let all = Set(digitCodes + padCodes + [escape])
 
     /// A number 1…9 was pressed.
     var onNumber: (Int) -> Void = { _ in }
     var onEscape: () -> Void = {}
+    var onLetter: (String) -> Void = { _ in }
     private var refs: [EventHotKeyRef] = []
     private var handler: EventHandlerRef?
     private(set) var active = false
@@ -70,22 +80,28 @@ final class NumberKeys {
                 return OSStatus(eventNotHandledErr)
             }
             let keys = Unmanaged<NumberKeys>.fromOpaque(data).takeUnretainedValue()
-            let n = Int(id.id) - 100
+            let n = Int(id.id) - 100   // 0 Escape, 1…9 numbers, 100… letters (A = 100)
             DispatchQueue.main.async {
                 guard keys.active else { return }
-                if n == 0 { keys.onEscape() } else { keys.onNumber(n) }
+                if n == 0 { keys.onEscape() }
+                else if n >= 100 { keys.onLetter(String(NumberKeys.letterOrder[n - 100])) }
+                else { keys.onNumber(n) }
             }
             return noErr
         }, 1, &spec, me, &handler)
     }
 
     /// Takes the number keys the list shows (1–9) and Escape.
-    func take(numbers: [Int]) {
+    func take(numbers: [Int], letters: [String] = []) {
         release()
         var pairs: [(UInt16, UInt32)] = [(Self.escape, 100)]
         for n in Set(numbers) where (1...9).contains(n) {
             pairs.append((Self.digitCodes[n - 1], UInt32(100 + n)))
             pairs.append((Self.padCodes[n - 1], UInt32(100 + n)))
+        }
+        for l in Set(letters) {
+            guard let ch = l.uppercased().first, let code = Self.letterCodes[ch], let at = Self.letterOrder.firstIndex(of: ch) else { continue }
+            pairs.append((code, UInt32(200 + at)))
         }
         for (code, number) in pairs {
             var ref: EventHotKeyRef?

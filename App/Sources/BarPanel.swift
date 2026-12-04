@@ -19,6 +19,8 @@ struct BarLine: Identifiable {
     var copied = false
     /// The number key that picks this line (1–9), or none.
     var number: Int?
+    /// The button's own letter key (P, C, T, D, U, L): shown instead of a number.
+    var letter: String?
 }
 
 final class BarModel: ObservableObject {
@@ -126,13 +128,13 @@ struct BarList: View {
                     .help("Translate the other way")
                     .accessibilityIdentifier("bar.flip")
             }
-            if let number {
+            if let key = line.letter ?? number.map(String.init) {
                 // Press this number to pick the line.
-                Text("\(number)").font(.system(size: 11, weight: .semibold).monospacedDigit())
+                Text(key).font(.system(size: 11, weight: .semibold).monospacedDigit())
                     .foregroundStyle(.white)
                     .frame(width: 17, height: 17)
                     .background(Circle().fill(colour))
-                    .accessibilityIdentifier("bar.number.\(number)")
+                    .accessibilityIdentifier("bar.number.\(key)")
             }
         }
         .padding(.vertical, 4).padding(.horizontal, 10)
@@ -185,7 +187,7 @@ final class BarPanel: NSPanel {
     private var lastAnchor = CGRect.zero
     private var lastTap: (BarLine) -> Void = { _ in }
     /// Told how many lines are up whenever the list comes up, changes or goes away (0).
-    var onShown: ([Int]) -> Void = { _ in }
+    var onShown: ([Int], [String]) -> Void = { _, _ in }
     var onSettings: () -> Void = {}
     var onFlip: () -> Void = {}
 
@@ -214,7 +216,7 @@ final class BarPanel: NSPanel {
         setFrame(NSRect(origin: place.origin, size: size), display: true)
         invalidateShadow()
         orderFrontRegardless()
-        onShown(lines.compactMap(\.number))
+        onShown(lines.compactMap(\.number), lines.compactMap(\.letter))
     }
 
     /// The list changed its height (an answer arrived): keep the edge next to the text where it is.
@@ -235,6 +237,6 @@ final class BarPanel: NSPanel {
 
     func hide() {
         if isVisible { orderOut(nil) }
-        onShown([])
+        onShown([], [])
     }
 }

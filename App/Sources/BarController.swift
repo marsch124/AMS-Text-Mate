@@ -19,6 +19,7 @@ final class BarController {
     init(model: AppModel) {
         self.model = model
         numbers.onNumber = { [weak self] n in self?.pick(number: n) }
+        numbers.onLetter = { [weak self] l in self?.pick(letter: l) }
         numbers.onEscape = { [weak self] in self?.hide() }
         panel.onFlip = { [weak self] in
             guard let self, let r = self.reading else { return }
@@ -31,9 +32,9 @@ final class BarController {
             self.hide()
             SettingsWindowController.show(model: self.model)
         }
-        panel.onShown = { [weak self] numbers in
+        panel.onShown = { [weak self] numbers, letters in
             guard let self else { return }
-            if self.panel.isVisible && !AppModel.isDemo { self.numbers.take(numbers: numbers) } else { self.numbers.release() }
+            if self.panel.isVisible && !AppModel.isDemo { self.numbers.take(numbers: numbers, letters: letters) } else { self.numbers.release() }
         }
     }
 
@@ -42,9 +43,17 @@ final class BarController {
 
     /// Number key `n` picks the line that shows `n`, as a click would; the line lights up for a moment first.
     func pick(number n: Int) {
+        pick(where: { $0.letter == nil && $0.number == n }, log: "number \(n)")
+    }
+
+    func pick(letter l: String) {
+        pick(where: { $0.letter == l }, log: "letter \(l)")
+    }
+
+    private func pick(where match: (BarLine) -> Bool, log: String) {
         let shown = panel.model
-        guard panel.isVisible, let line = shown.lines.first(where: { $0.number == n }) else { return }
-        model.log("key | number \(n)")
+        guard panel.isVisible, let line = shown.lines.first(where: match) else { return }
+        model.log("key | \(log)")
         shown.flash = line.id
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { [weak self] in
             guard let self, self.panel.model === shown else { return }
@@ -82,7 +91,8 @@ final class BarController {
         var out: [BarLine] = []
         for b in Fit.buttons(for: context(r), enabled: model.settings.shown) {
             var line = BarLine(id: b.rawValue, button: b, symbol: b.symbol, word: b.word)
-            line.number = model.settings.number(of: b)
+            line.letter = b.letter
+            line.number = b.letter == nil ? model.settings.number(of: b) : nil
             switch b {
             case .calculate:
                 guard let v = Calc.evaluate(r.text) else { continue }

@@ -20,6 +20,8 @@ public struct TextMateSettings: Codable, Equatable, Sendable {
     public var openAtLogin: Bool
     /// The order of the buttons is locked: no dragging in Settings › Buttons until it is unlocked. On by default.
     public var orderLocked: Bool = true
+    /// The cities the time zone button shows (names from `WorldClock.cities`).
+    public var clockCities: [String] = WorldClock.defaultShown
 
     public static let freshAway: [AwayApp] = [
         AwayApp(id: "com.p5sys.jump.mac.viewer", name: "Jump Desktop"),
@@ -30,7 +32,7 @@ public struct TextMateSettings: Codable, Equatable, Sendable {
     /// The first order: the buttons used most get the numbers 1–9 (UPPER 1 … Calendar 7, Paste plain 8, Spelling 9).
     public static let freshOrder: [ButtonID] = [
         .uppercase, .lowercase, .search, .translate, .dictionary, .paragon, .calendar, .pastePlain, .spelling,
-        .sortLines, .openLink, .revealInFinder, .calculate, .convert, .currency,
+        .sortLines, .openLink, .revealInFinder, .calculate, .convert, .currency, .worldClock,
     ]
     public static let fresh = TextMateSettings(barOn: true, order: freshOrder, off: [], stayAway: freshAway, openAtLogin: true)
 
@@ -39,7 +41,7 @@ public struct TextMateSettings: Codable, Equatable, Sendable {
         normalise()
     }
 
-    enum CodingKeys: String, CodingKey { case barOn, order, off, stayAway, openAtLogin, orderLocked }
+    enum CodingKeys: String, CodingKey { case barOn, order, off, stayAway, openAtLogin, orderLocked, clockCities }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -52,6 +54,7 @@ public struct TextMateSettings: Codable, Equatable, Sendable {
         off = offNames.map { $0.compactMap(ButtonID.init(rawValue:)) } ?? []
         stayAway = (try? c.decodeIfPresent([AwayApp].self, forKey: .stayAway)) ?? f.stayAway
         openAtLogin = (try? c.decodeIfPresent(Bool.self, forKey: .openAtLogin)) ?? f.openAtLogin
+        clockCities = (try? c.decodeIfPresent([String].self, forKey: .clockCities)) ?? WorldClock.defaultShown
         orderLocked = (try? c.decodeIfPresent(Bool.self, forKey: .orderLocked)) ?? true
         normalise()
     }

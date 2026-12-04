@@ -46,6 +46,7 @@ public enum Fit {
             case .currency:
                 if let m = Money.parse(text) { return m.code != "SEK" }
                 return false
+            case .worldClock: return WorldClock.fits(text)
             case .paragon, .calendar: return true
             }
         }

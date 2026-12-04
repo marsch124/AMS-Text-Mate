@@ -105,6 +105,9 @@ final class BarController {
                 // No rates yet (first start without a network): the line stays out, and the rates are asked for again.
                 guard let a = Money.parse(r.text), let sek = Rates.sek(a, rates: model.rates) else { model.loadRates(); continue }
                 line.answer = Money.format(sek: sek)
+            case .worldClock:
+                guard let a = WorldClock.convert(r.text, show: model.settings.clockCities) else { continue }
+                line.answer = a
             default: break
             }
             out.append(line)
@@ -171,7 +174,7 @@ final class BarController {
             hide()
         case .paragon: sendToParagon(Outgoing.paragon(r.text)); hide()
         case .calendar: open(Outgoing.calendar(r.text)); hide()
-        case .calculate, .convert, .currency: break   // these always carry an answer
+        case .calculate, .convert, .currency, .worldClock: break   // these always carry an answer
         }
     }
 

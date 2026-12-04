@@ -37,6 +37,9 @@ final class BarModel: ObservableObject {
     var openSettings: () -> Void = {}
     /// The swap button on the Translate answer: translate the other way.
     var flip: () -> Void = {}
+    /// The list shows this many lines in its first column; the rest wait in a second column to the right (the "More" switch).
+    static let firstColumn = 8
+    @Published var expanded = false
 
     /// The list's height changed: fit the window once SwiftUI has laid the new lines out.
     func refitSoon() {
@@ -55,25 +58,51 @@ struct BarList: View {
     @ObservedObject var model: BarModel
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            ForEach(model.lines) { line in
-                row(line, number: line.number)
-            }
-            HStack {
-                Spacer(minLength: 0)
-                Image(systemName: "gearshape").font(.system(size: 11, weight: .medium))
-                    .foregroundStyle(model.over == "gear" ? Color.primary : Color.secondary)
-                    .frame(width: 22, height: 16).contentShape(Rectangle())
-                    .onHover { inside in
-                        if inside { model.over = "gear" } else if model.over == "gear" { model.over = nil }
+        let first = Array(model.lines.prefix(BarModel.firstColumn))
+        let rest = Array(model.lines.dropFirst(BarModel.firstColumn))
+        return HStack(alignment: .top, spacing: 0) {
+            VStack(alignment: .leading, spacing: 0) {
+                ForEach(first) { line in row(line, number: line.number) }
+                HStack {
+                    if !rest.isEmpty {
+                        HStack(spacing: 3) {
+                            if model.expanded { Image(systemName: "chevron.left") }
+                            Text(model.expanded ? "Less" : "More")
+                            if !model.expanded { Image(systemName: "chevron.right") }
+                        }
+                        .font(.system(size: 11, weight: .medium))
+                        .foregroundStyle(model.over == "more" ? Color.primary : Color.secondary)
+                        .padding(.horizontal, 6).frame(height: 16).contentShape(Rectangle())
+                        .onHover { inside in
+                            if inside { model.over = "more" } else if model.over == "more" { model.over = nil }
+                        }
+                        .onTapGesture { model.expanded.toggle(); model.refitSoon() }
+                        .help(model.expanded ? "Hide the second column" : "Show \(rest.count) more")
+                        .accessibilityIdentifier("bar.more")
                     }
-                    .onTapGesture { model.openSettings() }
-                    .help("Settings")
-                    .accessibilityIdentifier("bar.gear")
+                    Spacer(minLength: 0)
+                    Image(systemName: "gearshape").font(.system(size: 11, weight: .medium))
+                        .foregroundStyle(model.over == "gear" ? Color.primary : Color.secondary)
+                        .frame(width: 22, height: 16).contentShape(Rectangle())
+                        .onHover { inside in
+                            if inside { model.over = "gear" } else if model.over == "gear" { model.over = nil }
+                        }
+                        .onTapGesture { model.openSettings() }
+                        .help("Settings")
+                        .accessibilityIdentifier("bar.gear")
+                }
+                .padding(.horizontal, 8).padding(.top, 1)
             }
-            .padding(.trailing, 8).padding(.top, 1)
+            .frame(width: 244)
+            if model.expanded && !rest.isEmpty {
+                Rectangle().fill(Palette.edge).frame(width: 0.5).padding(.vertical, 4)
+                VStack(alignment: .leading, spacing: 0) {
+                    ForEach(rest) { line in row(line, number: line.number) }
+                }
+                .frame(width: 244, alignment: .topLeading)
+            }
         }
-        .frame(width: 244).padding(.vertical, 5)
+        .padding(.vertical, 5)
         .background(RoundedRectangle(cornerRadius: 10).fill(Palette.plate))
         .overlay(RoundedRectangle(cornerRadius: 10).stroke(Palette.edge, lineWidth: 0.5))
         .padding(1)
@@ -201,6 +230,8 @@ final class BarPanel: NSPanel {
         lastTap = tap
         model = BarModel()
         model.lines = lines
+        // A second column that holds an answer (a sum, a time) opens by itself.
+        model.expanded = lines.dropFirst(BarModel.firstColumn).contains { $0.answer != nil || $0.busy }
         model.tap = tap
         model.flip = { [weak self] in self?.onFlip() }
         model.openSettings = { [weak self] in self?.onSettings() }

@@ -9,6 +9,7 @@ public enum ButtonID: String, CaseIterable, Codable, Sendable {
     case search, openLink, translate, dictionary, revealInFinder
     case calculate, convert, currency
     case paragon, calendar
+    case worldClock
 
     public var word: String {
         switch self {
@@ -27,6 +28,7 @@ public enum ButtonID: String, CaseIterable, Codable, Sendable {
         case .currency: return "In kronor"
         case .paragon: return "PARAGON"
         case .calendar: return "Calendar"
+        case .worldClock: return "Time zones"
         }
     }
 
@@ -47,6 +49,7 @@ public enum ButtonID: String, CaseIterable, Codable, Sendable {
         case .currency: return "swedishkronasign.circle"
         case .paragon: return "tray.and.arrow.down"
         case .calendar: return "calendar.badge.plus"
+        case .worldClock: return "globe"
         }
     }
 
@@ -54,7 +57,7 @@ public enum ButtonID: String, CaseIterable, Codable, Sendable {
         switch self {
         case .pastePlain, .uppercase, .lowercase, .sortLines, .spelling: return .edit
         case .search, .openLink, .translate, .dictionary, .revealInFinder: return .lookUp
-        case .calculate, .convert, .currency: return .workOut
+        case .calculate, .convert, .currency, .worldClock: return .workOut
         case .paragon, .calendar: return .sendTo
         }
     }
@@ -70,6 +73,7 @@ public extension ButtonID {
         case .dictionary: return "D"
         case .uppercase: return "U"
         case .lowercase: return "L"
+        case .worldClock: return "W"
         default: return nil
         }
     }

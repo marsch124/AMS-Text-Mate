@@ -188,6 +188,23 @@ private struct GeneralPage: View {
                 Toggle("Open at login", isOn: $draft.openAtLogin)
                     .accessibilityIdentifier("settings.openAtLogin")
                 Divider()
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Time zones: show the time in").font(.body)
+                    Note("Mark a time like \"3 pm EST\" or \"15:00 New York\"; the list shows it in the cities ticked here.")
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 130), alignment: .leading)], alignment: .leading, spacing: 2) {
+                        ForEach(WorldClock.cities, id: \.name) { c in
+                            Toggle(c.name, isOn: Binding(
+                                get: { draft.clockCities.contains(c.name) },
+                                set: { on in
+                                    if on { if !draft.clockCities.contains(c.name) { draft.clockCities.append(c.name) } }
+                                    else { draft.clockCities.removeAll { $0 == c.name } }
+                                }))
+                            .toggleStyle(.checkbox)
+                            .accessibilityIdentifier("settings.city.\(c.name)")
+                        }
+                    }
+                }
+                Divider()
                 if model.trusted {
                     Label("The Mac allows AMS Text Mate to see marked text.", systemImage: "checkmark.circle.fill")
                         .foregroundStyle(Color.green)

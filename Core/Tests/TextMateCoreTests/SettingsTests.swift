@@ -70,7 +70,7 @@ final class TranslateWayTests: XCTestCase {
 final class LetterKeyTests: XCTestCase {
     func testLettersAreUniqueAndOnlySix() {
         let letters = ButtonID.allCases.compactMap(\.letter)
-        XCTAssertEqual(letters.sorted(), ["C", "D", "L", "P", "T", "U"])
+        XCTAssertEqual(letters.sorted(), ["C", "D", "L", "P", "T", "U", "W"])
         XCTAssertEqual(ButtonID.paragon.letter, "P")
         XCTAssertNil(ButtonID.pastePlain.letter)
     }
@@ -82,6 +82,18 @@ final class LockedOrderTests: XCTestCase {
         XCTAssertTrue(s.orderLocked)
         s.order = s.order.reversed()
         s.off = [.currency]
-        XCTAssertEqual(s.shown.first, .convert)
+        XCTAssertEqual(s.shown.first, .worldClock)
+    }
+}
+
+final class WorldClockTests: XCTestCase {
+    func testUSTimeToStockholm() {
+        // 15 January 2027, 12:00 UTC (winter: New York UTC−5, Stockholm UTC+1)
+        let now = Date(timeIntervalSince1970: 1_736_942_400 + 86_400 * 0)
+        let out = WorldClock.convert("3 pm EST", now: now, local: TimeZone(identifier: "Europe/Stockholm")!, show: ["Stockholm"])
+        XCTAssertEqual(out, "15:00 New York\n21:00 Stockholm")
+        XCTAssertEqual(WorldClock.convert("11:30 pm New York", now: now, local: TimeZone(identifier: "Europe/Stockholm")!, show: ["Stockholm"]), "23:30 New York\n05:30 Stockholm +1d")
+        XCTAssertNil(WorldClock.convert("15", now: now, show: ["Stockholm"]))
+        XCTAssertNil(WorldClock.convert("hello 3 pm", now: now, show: ["Stockholm"]))
     }
 }

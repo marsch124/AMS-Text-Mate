@@ -33,6 +33,8 @@ final class BarModel: ObservableObject {
     var resized: () -> Void = {}
     /// The small gear at the foot of the list: close the list, open Settings.
     var openSettings: () -> Void = {}
+    /// The swap button on the Translate answer: translate the other way.
+    var flip: () -> Void = {}
 
     /// The list's height changed: fit the window once SwiftUI has laid the new lines out.
     func refitSoon() {
@@ -69,7 +71,7 @@ struct BarList: View {
             }
             .padding(.trailing, 8).padding(.top, 1)
         }
-        .frame(width: 204).padding(.vertical, 5)
+        .frame(width: 244).padding(.vertical, 5)
         .background(RoundedRectangle(cornerRadius: 10).fill(Palette.plate))
         .overlay(RoundedRectangle(cornerRadius: 10).stroke(Palette.edge, lineWidth: 0.5))
         .padding(1)
@@ -78,7 +80,12 @@ struct BarList: View {
             do {
                 let answer = try await session.translate(text)
                 await MainActor.run {
-                    model.update("translate") { $0.busy = false; $0.answer = answer.targetText }
+                    model.update("translate") {
+                        $0.busy = false
+                        let one = !text.contains(where: { $0.isWhitespace })
+                        $0.answer = one ? "\(text) → \(answer.targetText)" : answer.targetText
+                        $0.copyText = answer.targetText
+                    }
                     AppModel.shared.log("translate | ok | chars=\(answer.targetText.count)")
                 }
             } catch {
@@ -98,16 +105,27 @@ struct BarList: View {
                 else if line.busy { Image(systemName: "ellipsis") }
                 else { Image(systemName: line.symbol) }
             }
-            .font(.system(size: 13, weight: .medium)).foregroundStyle(colour).frame(width: 20)
+            .font(.system(size: 14, weight: .medium)).foregroundStyle(colour).frame(width: 22)
             if line.copied {
-                Text("Copied").font(.system(size: 13)).foregroundStyle(colour)
+                Text("Copied").font(.system(size: 14)).foregroundStyle(colour)
             } else if let answer = line.answer {
-                Text(answer).font(.system(size: 13, weight: .medium)).foregroundStyle(.primary)
+                Text(answer).font(.system(size: 14, weight: .medium)).foregroundStyle(.primary)
                     .lineLimit(8).fixedSize(horizontal: false, vertical: true)
             } else {
-                Text(line.word).font(.system(size: 13)).foregroundStyle(.primary).lineLimit(1)
+                Text(line.word).font(.system(size: 14)).foregroundStyle(.primary).lineLimit(1)
             }
             Spacer(minLength: 0)
+            if line.id == "translate", line.answer != nil, !line.copied {
+                Image(systemName: "arrow.left.arrow.right").font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(model.over == "flip" ? Color.primary : colour)
+                    .frame(width: 22, height: 20).contentShape(Rectangle())
+                    .onHover { inside in
+                        if inside { model.over = "flip" } else if model.over == "flip" { model.over = nil }
+                    }
+                    .onTapGesture { model.flip() }
+                    .help("Translate the other way")
+                    .accessibilityIdentifier("bar.flip")
+            }
             if let number {
                 // Press this number to pick the line.
                 Text("\(number)").font(.system(size: 11, weight: .semibold).monospacedDigit())
@@ -118,7 +136,7 @@ struct BarList: View {
             }
         }
         .padding(.vertical, 4).padding(.horizontal, 10)
-        .frame(minHeight: 24)
+        .frame(minHeight: 26)
         .background(RoundedRectangle(cornerRadius: 5).fill(colour.opacity(model.flash == line.id ? 0.4 : model.over == line.id ? 0.16 : 0)).padding(.horizontal, 4))
         .contentShape(Rectangle())
         .onHover { inside in
@@ -144,7 +162,7 @@ final class BarPanel: NSPanel {
     private var growsUp = true
 
     init() {
-        super.init(contentRect: NSRect(x: 0, y: 0, width: 206, height: 100),
+        super.init(contentRect: NSRect(x: 0, y: 0, width: 246, height: 100),
                    styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: true)
         isFloatingPanel = true
         level = .popUpMenu
@@ -169,6 +187,7 @@ final class BarPanel: NSPanel {
     /// Told how many lines are up whenever the list comes up, changes or goes away (0).
     var onShown: ([Int]) -> Void = { _ in }
     var onSettings: () -> Void = {}
+    var onFlip: () -> Void = {}
 
     /// Other lines at the same marked text (spelling suggestions).
     func swap(lines: [BarLine]) {
@@ -181,6 +200,7 @@ final class BarPanel: NSPanel {
         model = BarModel()
         model.lines = lines
         model.tap = tap
+        model.flip = { [weak self] in self?.onFlip() }
         model.openSettings = { [weak self] in self?.onSettings() }
         model.resized = { [weak self] in self?.refit() }
         let h = FirstClickHost(rootView: BarList(model: model))

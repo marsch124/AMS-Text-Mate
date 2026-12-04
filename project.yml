@@ -20,7 +20,7 @@ targets:
       properties:
         CFBundleDisplayName: AMS Text Mate
         CFBundleShortVersionString: "0.1.4"
-        CFBundleVersion: "6"
+        CFBundleVersion: "7"
         LSUIElement: true
         CFBundleIconFile: AppIcon
         LSApplicationCategoryType: public.app-category.utilities
@@ -30,7 +30,7 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.schabbauer.AMSTextMate
         SWIFT_VERSION: "5.0"
         MARKETING_VERSION: "0.1.4"
-        CURRENT_PROJECT_VERSION: "6"
+        CURRENT_PROJECT_VERSION: "7"
         CODE_SIGN_STYLE: Manual
         CODE_SIGN_IDENTITY: Apple Development
         DEVELOPMENT_TEAM: D24ENP83QQ

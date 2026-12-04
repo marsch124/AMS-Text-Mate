@@ -138,9 +138,12 @@ enum GuideData {
         Release(version: "0.1.4", date: "4 December 2026", sections: [
             ("New", [
                 "A small gear at the bottom right of the list opens Settings, so you no longer need to open the app again to reach them.",
+                "A swap button (two arrows) on the Translate answer translates the other way round, Swedish ↔ English; press again to go back.",
                 "Dictionary now shows the word's meaning right in the list (from the Mac's own dictionaries, cut at about 320 letters); a click copies the whole meaning.",
             ]),
             ("Changed", [
+                "The list is a tad larger: 244 points wide (was 204), text 14 point (was 13), lines a little taller.",
+                "Translate of one word shows both words, like \"screenshot → skärmdump\"; a click copies only the translation.",
                 "Dictionary no longer opens the Mac's Dictionary app, except when the Mac has no meaning for the text.",
             ]),
         ]),

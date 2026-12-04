@@ -14,11 +14,18 @@ final class BarController {
     var ignoreKeysBefore: TimeInterval = 0
 
     private let numbers = NumberKeys()
+    private var flipped = false
 
     init(model: AppModel) {
         self.model = model
         numbers.onNumber = { [weak self] n in self?.pick(number: n) }
         numbers.onEscape = { [weak self] in self?.hide() }
+        panel.onFlip = { [weak self] in
+            guard let self, let r = self.reading else { return }
+            let flipped = !self.flipped
+            self.flipped = flipped
+            self.translate(r.text, flipped: flipped)
+        }
         panel.onSettings = { [weak self] in
             guard let self else { return }
             self.hide()
@@ -101,6 +108,7 @@ final class BarController {
         let all = lines(for: r)
         guard !all.isEmpty else { return false }
         reading = r
+        flipped = false
         panel.show(lines: all, anchor: anchor, appearance: appearance) { [weak self] line in self?.act(line) }
         return true
     }
@@ -131,32 +139,7 @@ final class BarController {
             })
         case .search: open(Outgoing.search(r.text)); hide()
         case .openLink: Links.find(in: r.text).forEach { open($0) }; hide()
-        case .translate:
-            guard let way = translateWay(r.text) else {
-                model.log("translate | language not recognised | chars=\(r.text.count)")
-                panel.model.update("translate") { $0.word = "Language not recognised" }
-                return
-            }
-            model.log("translate | from=\(way.source) to=\(way.target) | chars=\(r.text.count)")
-            let shown = panel.model
-            shown.translateText = r.text
-            shown.update("translate") { $0.busy = true; $0.word = "Translating…" }
-            let source = Locale.Language(identifier: way.source), target = Locale.Language(identifier: way.target)
-            Task { @MainActor [weak self] in
-                // Only languages already on this Mac: anything else would put up the Mac's own download window.
-                guard await LanguageAvailability().status(from: source, to: target) == .installed else {
-                    shown.update("translate") { $0.busy = false; $0.word = "Language not on this Mac" }
-                    self?.model.log("translate | language pair not installed")
-                    return
-                }
-                shown.translation = TranslationSession.Configuration(source: source, target: target)
-            }
-            // Never left hanging: no answer after 8 seconds says so.
-            DispatchQueue.main.asyncAfter(deadline: .now() + 8) { [weak self] in
-                guard shown.lines.first(where: { $0.id == "translate" })?.busy == true else { return }
-                shown.update("translate") { $0.busy = false; $0.word = "No translation" }
-                self?.model.log("translate | gave up after 8 s")
-            }
+        case .translate: translate(r.text, flipped: false)
         case .dictionary:
             let word = Outgoing.oneLine(r.text)
             // The meaning from the Mac's own dictionaries goes into the list; a click copies it.
@@ -179,6 +162,37 @@ final class BarController {
         case .paragon: open(Outgoing.paragon(r.text)); hide()
         case .calendar: open(Outgoing.calendar(r.text)); hide()
         case .calculate, .convert, .currency: break   // these always carry an answer
+        }
+    }
+
+
+    /// Translates in the list. `flipped` = the other way round (the swap button): Swedish ↔ English.
+    func translate(_ text: String, flipped: Bool) {
+        guard var way = translateWay(text) else {
+            model.log("translate | language not recognised | chars=\(text.count)")
+            panel.model.update("translate") { $0.word = "Language not recognised" }
+            return
+        }
+        if flipped { way = (way.target, way.source) }
+        model.log("translate | from=\(way.source) to=\(way.target) | flipped=\(flipped) | chars=\(text.count)")
+        let shown = panel.model
+        shown.translateText = text
+        shown.update("translate") { $0.busy = true; $0.answer = nil; $0.copyText = nil; $0.word = "Translating…" }
+        let source = Locale.Language(identifier: way.source), target = Locale.Language(identifier: way.target)
+        Task { @MainActor [weak self] in
+            // Only languages already on this Mac: anything else would put up the Mac's own download window.
+            guard await LanguageAvailability().status(from: source, to: target) == .installed else {
+                shown.update("translate") { $0.busy = false; $0.word = "Language not on this Mac" }
+                self?.model.log("translate | language pair not installed")
+                return
+            }
+            shown.translation = TranslationSession.Configuration(source: source, target: target)
+        }
+        // Never left hanging: no answer after 8 seconds says so.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 8) { [weak self] in
+            guard shown.lines.first(where: { $0.id == "translate" })?.busy == true else { return }
+            shown.update("translate") { $0.busy = false; $0.word = "No translation" }
+            self?.model.log("translate | gave up after 8 s")
         }
     }
 

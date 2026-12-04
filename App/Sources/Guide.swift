@@ -140,7 +140,7 @@ enum GuideData {
                 "A small gear at the bottom right of the list opens Settings, so you no longer need to open the app again to reach them.",
                 "Letter keys: P picks PARAGON, C Calendar, T Translate, D Dictionary, U UPPER, L lower. These lines show their letter instead of a number. Search (3), Paste plain (8) and Spelling (9) keep their numbers; the numbers of the six lettered buttons are no longer used.",
                 "New button Time zones (key W, green): mark a time such as \"3 pm EST\", \"15:00 New York\" or \"9.30 am PST\" and the list shows it in Stockholm, with the day (+1d / −1d) when it differs. Mark only a city (\"Tokyo\") for the time there now. Settings › General lets you tick more cities.",
-                "A \"More\" switch at the foot of the list opens a second column to the right with the lines that did not fit in the first eight; \"Less\" closes it. The second column opens by itself when it holds an answer (a sum, a time).",
+                "A \"More\" switch at the foot of the list opens a second column to the right with the lines past the first five; \"Less\" closes it. The second column opens by itself when it holds an answer (a sum, a time).",
                 "UPPER and lower now also show in text you cannot type in (a reading view, a web page). There a click copies the changed text and shows \"Copied\", instead of replacing it.",
                 "A swap button (two arrows) on the Translate answer translates the other way round, Swedish ↔ English; press again to go back.",
                 "Dictionary now shows the word's meaning right in the list (from the Mac's own dictionaries, cut at about 320 letters); a click copies the whole meaning.",

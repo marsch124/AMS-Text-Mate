@@ -38,7 +38,7 @@ final class BarModel: ObservableObject {
     /// The swap button on the Translate answer: translate the other way.
     var flip: () -> Void = {}
     /// The list shows this many lines in its first column; the rest wait in a second column to the right (the "More" switch).
-    static let firstColumn = 8
+    static let firstColumn = 5
     @Published var expanded = false
 
     /// The list's height changed: fit the window once SwiftUI has laid the new lines out.

@@ -164,6 +164,9 @@ The rules live in the Core package and have data tests: `swift test --package-pa
 ## Changes in 0.1.2 (2 December 2026)
 - Number keys: lines numbered 1–9 at the right; press a number to pick, Escape closes. Taken only while the list is up. List width 184 → 204 pt. Demo hook `.demo.number <n>`.
 
+## Changes in 0.1.4 (4 December 2026)
+- Settings gear: a small `gearshape` (11 pt, grey, darker on hover, help "Settings", id `bar.gear`) in a foot row at the bottom right of the list. A click hides the list and opens the Settings window (`SettingsWindowController.show`). It has no number and is not part of the buttons.
+
 ## Changes in 0.1.3 (2 December 2026)
 - Fixed numbers: a button's number = its place among the switched-on buttons in the user's order (`TextMateSettings.number(of:)`), 1–9; past the ninth none. Lines with gaps are fine (only the shown numbers are taken as keys). Spelling suggestions are numbered 1…n by place.
 - First order (`freshOrder`): UPPER, lower, Search, Translate, Dictionary, PARAGON, Calendar, Paste plain, Spelling, Sort lines, Open link, Reveal in Finder, Calculate, Convert, In kronor.

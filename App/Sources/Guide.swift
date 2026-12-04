@@ -135,6 +135,11 @@ enum GuideData {
 
     /// Newest first. A new version goes at the top.
     static let releases: [Release] = [
+        Release(version: "0.1.4", date: "4 December 2026", sections: [
+            ("New", [
+                "A small gear at the bottom right of the list opens Settings, so you no longer need to open the app again to reach them.",
+            ]),
+        ]),
         Release(version: "0.1.3", date: "2 December 2026", sections: [
             ("New", [
                 "A line picked with its number key lights up for a moment in its colour, so you see what was picked.",

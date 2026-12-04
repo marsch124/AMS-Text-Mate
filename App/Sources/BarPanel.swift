@@ -31,6 +31,8 @@ final class BarModel: ObservableObject {
     var translateText = ""
     var tap: (BarLine) -> Void = { _ in }
     var resized: () -> Void = {}
+    /// The small gear at the foot of the list: close the list, open Settings.
+    var openSettings: () -> Void = {}
 
     /// The list's height changed: fit the window once SwiftUI has laid the new lines out.
     func refitSoon() {
@@ -53,6 +55,19 @@ struct BarList: View {
             ForEach(model.lines) { line in
                 row(line, number: line.number)
             }
+            HStack {
+                Spacer(minLength: 0)
+                Image(systemName: "gearshape").font(.system(size: 11, weight: .medium))
+                    .foregroundStyle(model.over == "gear" ? Color.primary : Color.secondary)
+                    .frame(width: 22, height: 16).contentShape(Rectangle())
+                    .onHover { inside in
+                        if inside { model.over = "gear" } else if model.over == "gear" { model.over = nil }
+                    }
+                    .onTapGesture { model.openSettings() }
+                    .help("Settings")
+                    .accessibilityIdentifier("bar.gear")
+            }
+            .padding(.trailing, 8).padding(.top, 1)
         }
         .frame(width: 204).padding(.vertical, 5)
         .background(RoundedRectangle(cornerRadius: 10).fill(Palette.plate))
@@ -153,6 +168,7 @@ final class BarPanel: NSPanel {
     private var lastTap: (BarLine) -> Void = { _ in }
     /// Told how many lines are up whenever the list comes up, changes or goes away (0).
     var onShown: ([Int]) -> Void = { _ in }
+    var onSettings: () -> Void = {}
 
     /// Other lines at the same marked text (spelling suggestions).
     func swap(lines: [BarLine]) {
@@ -165,6 +181,7 @@ final class BarPanel: NSPanel {
         model = BarModel()
         model.lines = lines
         model.tap = tap
+        model.openSettings = { [weak self] in self?.onSettings() }
         model.resized = { [weak self] in self?.refit() }
         let h = FirstClickHost(rootView: BarList(model: model))
         host = h

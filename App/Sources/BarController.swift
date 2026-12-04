@@ -18,6 +18,11 @@ final class BarController {
         self.model = model
         numbers.onNumber = { [weak self] n in self?.pick(number: n) }
         numbers.onEscape = { [weak self] in self?.hide() }
+        panel.onSettings = { [weak self] in
+            guard let self else { return }
+            self.hide()
+            SettingsWindowController.show(model: self.model)
+        }
         panel.onShown = { [weak self] numbers in
             guard let self else { return }
             if self.panel.isVisible && !AppModel.isDemo { self.numbers.take(numbers: numbers) } else { self.numbers.release() }

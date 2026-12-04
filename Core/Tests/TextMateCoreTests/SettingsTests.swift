@@ -77,11 +77,11 @@ final class LetterKeyTests: XCTestCase {
 }
 
 final class LockedOrderTests: XCTestCase {
-    func testOrderIsLocked() {
+    func testLockedByDefaultAndOrderIsTheUsers() {
         var s = TextMateSettings.fresh
+        XCTAssertTrue(s.orderLocked)
         s.order = s.order.reversed()
-        s.off = [.search]
-        XCTAssertEqual(s.shown.first, .uppercase)
-        XCTAssertFalse(s.shown.contains(.search))
+        s.off = [.currency]
+        XCTAssertEqual(s.shown.first, .convert)
     }
 }

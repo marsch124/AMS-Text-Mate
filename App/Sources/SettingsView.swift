@@ -231,7 +231,9 @@ private struct ButtonsPage: View {
         VStack(alignment: .leading, spacing: 0) {
             PageHeader(page: .buttons)
             VStack(alignment: .leading, spacing: 4) {
-                Note("The order is fixed. The list shows only the buttons that fit the marked text. Six buttons have a letter key (P, C, T, D, U, L); the others keep their number key 1–9.")
+                Toggle("Lock the order", isOn: $draft.orderLocked).font(.body).toggleStyle(.switch).controlSize(.small)
+                    .accessibilityIdentifier("settings.orderLocked")
+                Note("Switch the lock off to drag the buttons into your order, then lock it again. The list shows only the buttons that fit the marked text. Six buttons have a letter key (P, C, T, D, U, L); the others keep their number key 1–9.")
                 HStack(spacing: 12) {
                     ForEach(legend, id: \.0) { g, name in
                         HStack(spacing: 4) {
@@ -244,8 +246,9 @@ private struct ButtonsPage: View {
             }
             .padding(.horizontal, 12).padding(.bottom, 4)
             List {
-                ForEach(TextMateSettings.freshOrder, id: \.self) { id in
+                ForEach(draft.order, id: \.self) { id in
                     HStack(spacing: 8) {
+                        if !draft.orderLocked { Image(systemName: "line.3.horizontal").foregroundStyle(.secondary).frame(width: 16) }
                         Image(systemName: id.symbol).foregroundStyle(Palette.group(id.group)).frame(width: 20)
                         Text(id.word).font(.body)
                         Spacer()
@@ -268,6 +271,7 @@ private struct ButtonsPage: View {
                     .padding(.vertical, 1)
                     .accessibilityIdentifier("settings.row.\(id.rawValue)")
                 }
+                .onMove(perform: draft.orderLocked ? nil : { from, to in draft.order.move(fromOffsets: from, toOffset: to) })
             }
             .listStyle(.inset)
             .accessibilityIdentifier("settings.buttonList")

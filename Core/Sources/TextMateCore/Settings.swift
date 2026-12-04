@@ -18,6 +18,8 @@ public struct TextMateSettings: Codable, Equatable, Sendable {
     public var off: [ButtonID]
     public var stayAway: [AwayApp]
     public var openAtLogin: Bool
+    /// The order of the buttons is locked: no dragging in Settings › Buttons until it is unlocked. On by default.
+    public var orderLocked: Bool = true
 
     public static let freshAway: [AwayApp] = [
         AwayApp(id: "com.p5sys.jump.mac.viewer", name: "Jump Desktop"),
@@ -37,7 +39,7 @@ public struct TextMateSettings: Codable, Equatable, Sendable {
         normalise()
     }
 
-    enum CodingKeys: String, CodingKey { case barOn, order, off, stayAway, openAtLogin }
+    enum CodingKeys: String, CodingKey { case barOn, order, off, stayAway, openAtLogin, orderLocked }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -50,6 +52,7 @@ public struct TextMateSettings: Codable, Equatable, Sendable {
         off = offNames.map { $0.compactMap(ButtonID.init(rawValue:)) } ?? []
         stayAway = (try? c.decodeIfPresent([AwayApp].self, forKey: .stayAway)) ?? f.stayAway
         openAtLogin = (try? c.decodeIfPresent(Bool.self, forKey: .openAtLogin)) ?? f.openAtLogin
+        orderLocked = (try? c.decodeIfPresent(Bool.self, forKey: .orderLocked)) ?? true
         normalise()
     }
 
@@ -62,8 +65,8 @@ public struct TextMateSettings: Codable, Equatable, Sendable {
         off = off.filter { seenOff.insert($0).inserted }
     }
 
-    /// The buttons that may show. The order is locked (since 0.1.4): always `freshOrder`, whatever an older settings file holds.
-    public var shown: [ButtonID] { Self.freshOrder.filter { !off.contains($0) } }
+    /// The buttons that may show, in the user's order.
+    public var shown: [ButtonID] { order.filter { !off.contains($0) } }
 
     /// A button's fixed number key (1–9): its place among the switched-on buttons in the user's order.
     /// The same button always has the same number, whatever else the list shows; past the ninth there is none.

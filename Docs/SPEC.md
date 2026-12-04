@@ -165,6 +165,7 @@ The rules live in the Core package and have data tests: `swift test --package-pa
 - Number keys: lines numbered 1–9 at the right; press a number to pick, Escape closes. Taken only while the list is up. List width 184 → 204 pt. Demo hook `.demo.number <n>`.
 
 ## Changes in 0.1.4 (4 December 2026)
+- Dictionary: `DCSCopyTextDefinition` (the Mac's own dictionaries) fills the line's answer, shown up to 320 characters + "…"; a click copies the whole meaning. No meaning → opens the Dictionary app (`dict://`) as before.
 - Settings gear: a small `gearshape` (11 pt, grey, darker on hover, help "Settings", id `bar.gear`) in a foot row at the bottom right of the list. A click hides the list and opens the Settings window (`SettingsWindowController.show`). It has no number and is not part of the buttons.
 
 ## Changes in 0.1.3 (2 December 2026)

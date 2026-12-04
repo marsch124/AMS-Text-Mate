@@ -1,4 +1,5 @@
 import AppKit
+import CoreServices
 import Carbon.HIToolbox
 import Translation
 import NaturalLanguage
@@ -158,6 +159,16 @@ final class BarController {
             }
         case .dictionary:
             let word = Outgoing.oneLine(r.text)
+            // The meaning from the Mac's own dictionaries goes into the list; a click copies it.
+            let ns = word as NSString
+            if let full = DCSCopyTextDefinition(nil, word as CFString, CFRangeMake(0, ns.length))?.takeRetainedValue() as String?,
+               !full.isEmpty {
+                let shown = full.count > 320 ? String(full.prefix(320)) + "…" : full
+                model.log("dictionary | meaning shown | chars=\(full.count)")
+                panel.model.update("dictionary") { $0.answer = shown; $0.copyText = full }
+                return
+            }
+            model.log("dictionary | no meaning, opened the Dictionary app")
             var allowed = CharacterSet.alphanumerics; allowed.insert(charactersIn: "-._~")
             open(URL(string: "dict://" + (word.addingPercentEncoding(withAllowedCharacters: allowed) ?? "")))
             hide()

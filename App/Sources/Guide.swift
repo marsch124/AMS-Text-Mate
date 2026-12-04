@@ -138,6 +138,10 @@ enum GuideData {
         Release(version: "0.1.4", date: "4 December 2026", sections: [
             ("New", [
                 "A small gear at the bottom right of the list opens Settings, so you no longer need to open the app again to reach them.",
+                "Dictionary now shows the word's meaning right in the list (from the Mac's own dictionaries, cut at about 320 letters); a click copies the whole meaning.",
+            ]),
+            ("Changed", [
+                "Dictionary no longer opens the Mac's Dictionary app, except when the Mac has no meaning for the text.",
             ]),
         ]),
         Release(version: "0.1.3", date: "2 December 2026", sections: [
@@ -197,7 +201,7 @@ enum GuideData {
             ]),
             ("The 15 buttons", [
                 "Blue, edit the text (only where you can type): Paste plain (pastes the clipboard without fonts and colours, only when the clipboard holds text), UPPER, lower, Sort lines (A to Z, needs two lines or more) and Spelling (for one misspelled word: shows suggestions, a click replaces the word).",
-                "Orange, look it up: Search (Google, in your browser), Open link (when the text holds a web address, also without https; opens each one), Translate, Dictionary (one word: opens the Mac's Dictionary) and Reveal in Finder (when the text is a file or folder path that exists).",
+                "Orange, look it up: Search (Google, in your browser), Open link (when the text holds a web address, also without https; opens each one), Translate, Dictionary (one word: shows its meaning in the list) and Reveal in Finder (when the text is a file or folder path that exists).",
                 "Translate shows the translation right in the list (English to Swedish, everything else to English), and a click on it copies it. It uses the Mac's own translation; the first time, the Mac may ask to download a language.",
                 "Green, work it out: Calculate (3*45+12 shows = 147), Convert (12 kg shows 26.5 lb) and In kronor (€79 or 100 USD shows its value in Swedish kronor).",
                 "Convert knows kg and lb, g and oz, km and miles, m and ft, cm and inches, °C and °F, litres and US gallons, and km/h and mph.",

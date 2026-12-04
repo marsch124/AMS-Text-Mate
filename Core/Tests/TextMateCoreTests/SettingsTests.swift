@@ -75,3 +75,13 @@ final class LetterKeyTests: XCTestCase {
         XCTAssertNil(ButtonID.pastePlain.letter)
     }
 }
+
+final class LockedOrderTests: XCTestCase {
+    func testOrderIsLocked() {
+        var s = TextMateSettings.fresh
+        s.order = s.order.reversed()
+        s.off = [.search]
+        XCTAssertEqual(s.shown.first, .uppercase)
+        XCTAssertFalse(s.shown.contains(.search))
+    }
+}

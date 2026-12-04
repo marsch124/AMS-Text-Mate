@@ -100,7 +100,7 @@ enum GuideData {
         GuidePart(title: "Buttons", symbol: "square.grid.2x2", colour: Palette.group(.sendTo), picture: "guide-buttons", lines: [
             GuideLine("Settings › Buttons has all 15 buttons in four colours."),
             GuideLine("The switch beside a button shows it in the list or not."),
-            GuideLine("Drag a line by its handle to put the buttons in your order."),
+            GuideLine("The order of the buttons is fixed; switch a button on or off."),
             GuideLine("Six buttons have a letter key (P, C, T, D, U, L); the next ones keep a number key 1–9; the rest have none."),
         ]),
         GuidePart(title: "Apps where it stays away", symbol: "nosign", colour: Palette.group(.lookUp), picture: "guide-apps", lines: [
@@ -130,7 +130,6 @@ enum GuideData {
         GuideSign(sample: .symbol("checkmark.circle", GuideColour.green), meaning: "Green tick in Settings: the Mac allows the app."),
         GuideSign(sample: .symbol("exclamationmark.triangle", GuideColour.amber), meaning: "Orange triangle: the Mac does not allow the app yet."),
         GuideSign(sample: .words("On / Off", .secondary), meaning: "The switch beside a button: it shows in the list, or not."),
-        GuideSign(sample: .symbol("line.3.horizontal", .secondary), meaning: "Three lines: drag to put the buttons in your order."),
     ]
 
     /// Newest first. A new version goes at the top.
@@ -146,6 +145,7 @@ enum GuideData {
                 "PARAGON now takes the text also when it is closed: AMS Text Mate starts PARAGON first and sends the text once it is up. Before, the text only arrived when PARAGON was already running.",
             ]),
             ("Changed", [
+                "The order of the buttons is now locked: UPPER, lower, Search, Translate, Dictionary, PARAGON, Calendar, Paste plain, Spelling, Sort lines, Open link, Reveal in Finder, Calculate, Convert, In kronor. Before, you could drag them into your own order in Settings › Buttons; the drag handles are gone and an order saved earlier is ignored. The on/off switches stay.",
                 "The list is a tad larger: 244 points wide (was 204), text 14 point (was 13), lines a little taller.",
                 "Translate of one word shows both words, like \"screenshot → skärmdump\"; a click copies only the translation.",
                 "Dictionary no longer opens the Mac's Dictionary app, except when the Mac has no meaning for the text.",
@@ -220,7 +220,7 @@ enum GuideData {
                 "There is no Dock icon and no menu bar icon. Open AMS Text Mate again (for example with Alfred) to get Settings.",
                 "Five pages: General, Buttons, Apps, How it works and What's new.",
                 "General: switch the list on or off, the key, Open at login, the line about the Mac's permission, the version and Quit.",
-                "Buttons: switch each button on or off, and drag them into your order.",
+                "Buttons: switch each button on or off (the order is fixed).",
                 "Apps: add or remove apps where the list stays away.",
             ]),
             ("Good to know", [

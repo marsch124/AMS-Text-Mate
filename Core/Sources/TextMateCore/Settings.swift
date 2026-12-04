@@ -62,8 +62,8 @@ public struct TextMateSettings: Codable, Equatable, Sendable {
         off = off.filter { seenOff.insert($0).inserted }
     }
 
-    /// The buttons that may show, in the user's order.
-    public var shown: [ButtonID] { order.filter { !off.contains($0) } }
+    /// The buttons that may show. The order is locked (since 0.1.4): always `freshOrder`, whatever an older settings file holds.
+    public var shown: [ButtonID] { Self.freshOrder.filter { !off.contains($0) } }
 
     /// A button's fixed number key (1–9): its place among the switched-on buttons in the user's order.
     /// The same button always has the same number, whatever else the list shows; past the ninth there is none.

@@ -190,7 +190,7 @@ private struct GeneralPage: View {
                 Divider()
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Time zones: show the time in").font(.body)
-                    Note("Mark a time like \"3 pm EST\" or \"15:00 New York\"; the list shows it in the cities ticked here.")
+                    Note("Mark a time like \"3 pm EST\", \"6 p.m. Pacific\" or \"15:00 New York\"; the list shows it in the cities ticked here.")
                     LazyVGrid(columns: [GridItem(.adaptive(minimum: 130), alignment: .leading)], alignment: .leading, spacing: 2) {
                         ForEach(WorldClock.cities, id: \.name) { c in
                             Toggle(c.name, isOn: Binding(

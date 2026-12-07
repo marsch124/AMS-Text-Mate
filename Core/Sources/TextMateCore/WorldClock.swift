@@ -33,19 +33,68 @@ public enum WorldClock {
 
     struct Parsed { var hour: Int?; var minute: Int; var zone: TimeZone? }
 
-    static func zone(named raw: String) -> TimeZone? {
-        let n = raw.lowercased().trimmingCharacters(in: .whitespaces.union(CharacterSet(charactersIn: ",.")))
+    /// Zone words that only count next to a time ("6 p.m. Pacific"); alone they are ordinary words.
+    static let timeWords: [String: String] = [
+        "pacific": "America/Los_Angeles", "us pacific": "America/Los_Angeles", "west coast": "America/Los_Angeles",
+        "eastern": "America/New_York", "us eastern": "America/New_York", "east coast": "America/New_York",
+        "central": "America/Chicago", "us central": "America/Chicago",
+        "mountain": "America/Denver", "us mountain": "America/Denver",
+        "central european": "Europe/Stockholm", "swedish": "Europe/Stockholm", "svensk": "Europe/Stockholm",
+        "eastern european": "Europe/Helsinki",
+        "british": "Europe/London", "greenwich mean": "Europe/London",
+    ]
+
+    /// Words around a time or place that say nothing about the zone: "at 6 pm", "Tuesday 6 p.m. Pacific", "klockan 18:00".
+    static let fillers: Set<String> = [
+        "at", "in", "on", "kl", "klockan", "today", "tomorrow", "tonight", "idag", "imorgon", "ikväll",
+        "monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday",
+        "måndag", "tisdag", "onsdag", "torsdag", "fredag", "lördag", "söndag",
+    ]
+    /// Endings after a zone word that add nothing: "Pacific Time", "Eastern Standard Time", "svensk tid", "Pacific Standard".
+    static let tails: [[String]] = [["standard", "time"], ["daylight", "time"], ["summer", "time"], ["local", "time"], ["time"], ["tid"], ["standard"], ["daylight"]]
+
+    /// The place as written, without brackets, filler words at either end and an added "time" / "standard time" / "tid".
+    /// `dropFillers` only next to a time: "in Berlin" marked alone is ordinary text, not a place.
+    static func cleanPlace(_ raw: String, dropFillers: Bool = true) -> String {
+        var n = raw.lowercased()
+        for ch in ["(", ")", "[", "]"] { n = n.replacingOccurrences(of: ch, with: " ") }
+        let edge = CharacterSet(charactersIn: ",.;:–—-")
+        var words = n.split(whereSeparator: { $0.isWhitespace }).map { $0.trimmingCharacters(in: edge) }.filter { !$0.isEmpty }
+        guard dropFillers else { return words.joined(separator: " ") }
+        while let f = words.first, fillers.contains(f) { words.removeFirst() }
+        while let l = words.last, fillers.contains(l) { words.removeLast() }
+        for tail in tails where words.count >= tail.count && Array(words.suffix(tail.count)) == tail {
+            words.removeLast(tail.count); break
+        }
+        return words.joined(separator: " ")
+    }
+
+    /// The text without what stands in round brackets, and what stood in them: "Pacific Time (PT)" → "Pacific Time", "PT".
+    static func splitBrackets(_ raw: String) -> (outside: String, inside: String) {
+        var outside = "", inside = "", depth = 0
+        for ch in raw {
+            if ch == "(" { depth += 1; outside.append(" "); inside.append(" ") }
+            else if ch == ")" { depth = max(0, depth - 1) }
+            else if depth > 0 { inside.append(ch) } else { outside.append(ch) }
+        }
+        return (outside, inside)
+    }
+
+    static func zone(named raw: String, withTime: Bool = false) -> TimeZone? {
+        let n = cleanPlace(raw, dropFillers: withTime)
         if n == "utc" || n == "z" { return TimeZone(identifier: "UTC") }
         for c in cities where c.name.lowercased() == n || c.aliases.contains(n) { return TimeZone(identifier: c.zone) }
+        if withTime, let id = timeWords[n] { return TimeZone(identifier: id) }
         return nil
     }
 
     /// nil when the text is not a time and/or a known place.
     static func parse(_ text: String) -> Parsed? {
-        let t = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !t.isEmpty, t.count <= 40, !t.contains("\n") else { return nil }
+        // A marking that runs over a line break ("6 p.m." / "Pacific") is one piece: every run of spaces or breaks is one space.
+        let t = text.split(whereSeparator: { $0.isWhitespace }).joined(separator: " ")
+        guard !t.isEmpty, t.count <= 60 else { return nil }
         // time: 15:00 · 15.30 · 3 pm · 3:30pm · kl 15:00
-        let pattern = #"(?i)(?:\bkl\.?\s*)?\b(\d{1,2})(?:[.:](\d{2}))?\s*(a\.?m\.?|p\.?m\.?)?(?![\d:])"#
+        let pattern = #"(?i)(?:\b(?:klockan|kl\.?)\s*)?\b(\d{1,2})(?:[.:](\d{2}))?\s*(a\.?m\.?|p\.?m\.?)?(?![\d:])"#
         let re = try! NSRegularExpression(pattern: pattern)
         let ns = t as NSString
         for m in re.matches(in: t, range: NSRange(location: 0, length: ns.length)) {
@@ -61,9 +110,17 @@ public enum WorldClock {
                 let pm = ampm.hasPrefix("p")
                 h = h % 12 + (pm ? 12 : 0)
             } else { guard h < 24 else { continue } }
-            let rest = ns.replacingCharacters(in: m.range, with: "").trimmingCharacters(in: .whitespaces)
-            if rest.isEmpty { return Parsed(hour: h, minute: minute, zone: nil) }
-            guard let z = zone(named: rest) else { return nil }
+            // "6 p.m. Pacific Time (PT)": the words outside the brackets decide; the brackets only when nothing else is there.
+            let parts = splitBrackets(ns.replacingCharacters(in: m.range, with: " "))
+            let rest = cleanPlace(parts.outside).isEmpty ? cleanPlace(parts.inside) : cleanPlace(parts.outside)
+            if rest.isEmpty {
+                // Only filler words beside it ("on 12.50", "Today 2.50"): a number with a dot is then a price, not a time.
+                let onlyTime = (parts.outside + parts.inside).allSatisfy { $0.isWhitespace || ",.;:–—-".contains($0) }
+                let dotted = hasMin && ampm == nil && ns.substring(with: NSRange(location: NSMaxRange(m.range(at: 1)), length: 1)) == "."
+                if !onlyTime && dotted { return nil }
+                return Parsed(hour: h, minute: minute, zone: nil)
+            }
+            guard let z = zone(named: rest, withTime: true) else { return nil }
             return Parsed(hour: h, minute: minute, zone: z)
         }
         // only a place: the time now there

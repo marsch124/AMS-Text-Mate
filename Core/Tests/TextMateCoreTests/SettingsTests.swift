@@ -96,4 +96,36 @@ final class WorldClockTests: XCTestCase {
         XCTAssertNil(WorldClock.convert("15", now: now, show: ["Stockholm"]))
         XCTAssertNil(WorldClock.convert("hello 3 pm", now: now, show: ["Stockholm"]))
     }
+
+    /// 0.1.5: zone words ("Pacific"), an added "Time", filler words, brackets and a line break in the marking.
+    func testZoneWords() {
+        let now = Date(timeIntervalSince1970: 1_736_942_400)   // winter: Los Angeles UTC−8, Stockholm UTC+1
+        let sthlm = TimeZone(identifier: "Europe/Stockholm")!
+        func go(_ t: String) -> String? { WorldClock.convert(t, now: now, local: sthlm, show: ["Stockholm"]) }
+        let want = "18:00 Los Angeles\n03:00 Stockholm +1d"
+        XCTAssertEqual(go("6 p.m. Pacific"), want)
+        XCTAssertEqual(go("6 p.m.\nPacific."), want)
+        XCTAssertEqual(go("6\u{00A0}p.m. Pacific Time"), want)
+        XCTAssertEqual(go("at 6 pm (PT)"), want)
+        XCTAssertEqual(go("6:00 PM Pacific Standard Time"), want)
+        XCTAssertEqual(go("3 pm Eastern"), "15:00 New York\n21:00 Stockholm")
+        XCTAssertEqual(go("3 pm in New York"), "15:00 New York\n21:00 Stockholm")
+        XCTAssertEqual(go("2 p.m. Central"), "14:00 Chicago\n21:00 Stockholm")
+        XCTAssertEqual(go("6 p.m. Pacific Time (PT)"), want)
+        XCTAssertEqual(go("Tuesday, 6 p.m. Pacific"), want)
+        XCTAssertEqual(go("6 p.m. Pacific on Tuesday"), want)
+        XCTAssertEqual(go("6 pm Pacific Standard"), want)
+        XCTAssertEqual(go("klockan 18:00"), "18:00 Stockholm")
+        XCTAssertEqual(go("at 6 pm"), "18:00 Stockholm")
+        XCTAssertEqual(go("klockan 18.30"), "18:30 Stockholm")
+        XCTAssertEqual(go("15.30"), "15:30 Stockholm")     // as before
+        XCTAssertNil(go("on 12.50"))            // a price, not a time
+        XCTAssertNil(go("Today 2.50"))
+        XCTAssertNil(go("in Los Angeles"))      // a place alone takes no filler word
+        XCTAssertNotNil(go("Los Angeles"))      // as before
+        XCTAssertNil(go("hello (PT) 6 pm"))
+        XCTAssertNil(go("Version 2.10 Central"))
+        XCTAssertNil(go("Pacific"))            // the word alone is not a place
+        XCTAssertNil(go("6 p.m. Pacifica"))    // an unknown place stays unknown
+    }
 }

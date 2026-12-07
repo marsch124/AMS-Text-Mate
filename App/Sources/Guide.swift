@@ -135,6 +135,21 @@ enum GuideData {
 
     /// Newest first. A new version goes at the top.
     static let releases: [Release] = [
+        Release(version: "0.1.5", date: "7 December 2026", sections: [
+            ("Fixed", [
+                "Marking \"6 p.m. Pacific\" in an email now brings the Time zones line. Before, only short codes (PST, PT, EST) and city names were understood, so a time with a plain zone word got nothing.",
+            ]),
+            ("New", [
+                "Zone words next to a time now work: Pacific (Los Angeles), Eastern (New York), Central (Chicago), Mountain (Denver), Central European (Stockholm), Eastern European (Helsinki), British (London) and Swedish (Stockholm). They count only together with a time; the word \"Pacific\" marked alone brings nothing. City names and short codes still work alone.",
+                "A \"Time\", \"Standard Time\", \"Daylight Time\", \"local time\" or Swedish \"tid\" after the place is ignored: \"6 p.m. Pacific Time\", \"3 pm Eastern Standard Time\", \"15:00 svensk tid\".",
+                "Small words, weekdays and brackets are ignored: \"at 6 p.m. Pacific\", \"6 p.m. in New York\", \"Tuesday 6 p.m. Pacific\", \"6 pm (PT)\", \"6 p.m. Pacific Time (PT)\".",
+                "A time with only a small word works too: \"at 6 pm\", \"klockan 18:00\".",
+                "The hint in Settings › General now names \"6 p.m. Pacific\" as an example.",
+                "A marking that runs over a line break is read as one piece, for example a time at the end of one line and the place at the start of the next.",
+                "A marking may now be up to 60 letters long to be read as a time (was 40).",
+                "Example with Stockholm ticked, in winter: \"6 p.m. Pacific\" shows \"18:00 Los Angeles\" and \"03:00 Stockholm +1d\".",
+            ]),
+        ]),
         Release(version: "0.1.4", date: "4 December 2026", sections: [
             ("New", [
                 "A small gear at the bottom right of the list opens Settings, so you no longer need to open the app again to reach them.",

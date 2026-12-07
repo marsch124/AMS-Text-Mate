@@ -83,7 +83,7 @@ enum GuideData {
             GuideLine("A small list of buttons appears just above the marked text."),
             GuideLine("One click on a line acts on the marked text."),
             GuideLine("Or press the letter or number on the right of a line: the line lights up and acts; Escape closes the list."),
-            GuideLine("A button keeps its key whatever else the list shows: P PARAGON, C Calendar, T Translate, D Dictionary, U UPPER, L lower; Search 3, Paste plain 8, Spelling 9."),
+            GuideLine("A button keeps its key whatever else the list shows: P PARAGON, C Calendar, T Translate, D Dictionary, U UPPER, L lower, W Time zones, M Map, R Read aloud, N New mail; Search 3, Paste plain 8, Spelling 9."),
             GuideLine("The list shows only the buttons that fit the text."),
             GuideLine("It goes away when you click elsewhere, press a key, scroll or switch app."),
             GuideLine("Press ⌃ ⌥ T to bring the list for the marked text, also after marking with the keyboard."),
@@ -97,11 +97,29 @@ enum GuideData {
             GuideLine("The answer stands in the list at once."),
             GuideLine("A click on it copies the answer; your text stays as it is."),
         ]),
+        GuidePart(title: "Times and dates", symbol: "globe", colour: Palette.group(.workOut), picture: "guide-times", lines: [
+            GuideLine("Mark \"December 7, 9 a.m.–5 p.m. Pacific\" and Time zones shows the whole span in your cities."),
+            GuideLine("A small grey line under it says how long until then."),
+            GuideLine("The Calendar line then names the time in your own time, like \"Calendar · Tue 03:00\"."),
+            GuideLine("A click on it starts the new event at that time."),
+            GuideLine("Times like \"9–5 pm ET\" and \"3 pm UTC+2\" work too."),
+            GuideLine("Mark a date alone and Date shows its weekday, the days to go and the week number."),
+        ]),
+        GuidePart(title: "More answers and buttons", symbol: "sum", colour: Palette.group(.lookUp), picture: "guide-more", lines: [
+            GuideLine("Mark lines that each hold a number and Add up shows the sum, the average and how many."),
+            GuideLine("Percent works out \"15% of 240\"; VAT shows a krona amount without and with 25 % VAT."),
+            GuideLine("Count shows the words and letters of a longer text."),
+            GuideLine("Tidy up mends text copied from a PDF: broken lines, double spaces, split words."),
+            GuideLine("Map opens an address, Track parcel opens the carrier's page, New mail starts a mail."),
+            GuideLine("Read aloud reads the text in its own language; while it reads, the line says \"Stop reading\"."),
+            GuideLine("Each new button can be switched off in Settings › Buttons."),
+        ]),
         GuidePart(title: "Buttons", symbol: "square.grid.2x2", colour: Palette.group(.sendTo), picture: "guide-buttons", lines: [
-            GuideLine("Settings › Buttons has all 15 buttons in four colours."),
+            GuideLine("Settings › Buttons has all 26 buttons in four colours."),
             GuideLine("The switch beside a button shows it in the list or not."),
             GuideLine("The order is locked. Switch the lock off to drag the buttons into your order, then lock it again."),
-            GuideLine("Six buttons have a letter key (P, C, T, D, U, L); the next ones keep a number key 1–9; the rest have none."),
+            GuideLine("Ten buttons have a letter key (P, C, T, D, U, L, W, M, R, N); the next ones keep a number key 1–9; the rest have none."),
+            GuideLine("New buttons start at the end of your order, in the second column."),
         ]),
         GuidePart(title: "Apps where it stays away", symbol: "nosign", colour: Palette.group(.lookUp), picture: "guide-apps", lines: [
             GuideLine("Settings › Apps lists the apps where the list never appears."),
@@ -129,12 +147,49 @@ enum GuideData {
         GuideSign(sample: .symbol("checkmark", GuideColour.green), meaning: "A tick with \"Copied\" in the list: the answer is on the clipboard."),
         GuideSign(sample: .symbol("checkmark.circle", GuideColour.green), meaning: "Green tick in Settings: the Mac allows the app."),
         GuideSign(sample: .symbol("exclamationmark.triangle", GuideColour.amber), meaning: "Orange triangle: the Mac does not allow the app yet."),
+        GuideSign(sample: .words("in 4 h", .secondary), meaning: "A small grey line under a time answer: how long until then. It is not copied."),
+        GuideSign(sample: .words("Tue 03:00", Palette.group(.sendTo)), meaning: "After \"Calendar ·\": the time the new event gets, in your own time."),
+        GuideSign(sample: .symbol("stop.circle", Palette.group(.lookUp)), meaning: "\"Stop reading\": the Mac is reading aloud; a click stops it."),
+        GuideSign(sample: .words("· UPS", Palette.group(.lookUp)), meaning: "After \"Track ·\": the carrier found for the parcel number."),
         GuideSign(sample: .symbol("line.3.horizontal", .secondary), meaning: "Three lines (only when the order is unlocked): drag to put the buttons in your order."),
         GuideSign(sample: .words("On / Off", .secondary), meaning: "The switch beside a button: it shows in the list, or not."),
     ]
 
     /// Newest first. A new version goes at the top.
     static let releases: [Release] = [
+        Release(version: "0.2", date: "7 December 2026", sections: [
+            ("Time zones", [
+                "Calendar in your own time: when the marked time names another place, such as \"December 7, 6 p.m. Pacific\", the purple line now reads \"Calendar · Tue 03:00\". A click starts a new event at that time in your Mac's own time. A from–to time gives \"03:00-04:00\". Before, Calendar got the marked words as they were, so the event landed at 18:00.",
+                "Time left: a small grey line under the Time zones answer says how long until then: \"in 4 h 10 min\", \"in 12 days\", \"25 min ago\" or \"now\". It is not copied.",
+                "From–to times: \"9 a.m.–5 p.m. ET\", \"9–5 pm ET\", \"09:00-17:00 New York\", \"kl 14.00-15.30\" and \"9:00 am to 5:00 pm\" now work. The answer shows the whole span in each city, for example \"09:00–17:00 New York\" and \"15:00–23:00 Stockholm\". \"9–5 pm\" means 9 in the morning to 5 in the afternoon.",
+                "Offsets: \"3 pm UTC+2\", \"15:00 GMT-5\" and \"9:30 UTC+5:30\" now work. The first line repeats what you marked, for example \"15:00 UTC+2\".",
+            ]),
+            ("New answers (green; a click copies)", [
+                "Date: mark a date alone (\"14 March 2027\", \"Dec 7\", \"2026-12-07\") and two lines show \"Sun 14 Mar 2027\" and \"in 97 days · week 10\": the weekday, how far away it is, and the week number.",
+                "Add up: mark two or more lines that each hold one number (\"Rent 8 500 kr\", \"Power 640 kr\", \"Phone 299 kr\") and the list shows \"Sum 9 439\", \"Average 3 146.33\" and \"3 numbers\". A click copies the sum.",
+                "Percent: \"15% of 240\" shows \"= 36\", \"240 + 25%\" shows \"= 300\" and \"240 - 15%\" shows \"= 204\". The Swedish \"15 % av 240\" works too.",
+                "VAT: mark an amount in kronor (\"1 250 kr\", \"1250:-\" or \"SEK 1 250\") and the list shows \"excl. VAT 1 000 kr\" and \"incl. VAT 1 562.5 kr\". It counts 25 % VAT, both ways.",
+                "Count: mark five words or more and the list shows \"128 words · 742 letters\".",
+            ]),
+            ("New buttons", [
+                "Tidy up (blue): joins lines that a PDF copy broke, removes double spaces and joins a word that was split with a hyphen at the end of a line. Paragraphs and lists stay as they are. Where you can type, it replaces the text; elsewhere a click copies the tidy text. It is not offered for short lists, and it leaves code, tables and indented text alone. A split word loses its hyphen only when the Mac's spelling check knows the joined word (\"exam-\" + \"ple\" becomes \"example\"); otherwise the hyphen stays (\"well-known\").",
+                "Map (orange, key M): a marked street address opens in Apple Maps.",
+                "Track parcel (orange): a marked parcel number opens the carrier's tracking page. UPS (1Z…), PostNord (letters, digits, letters such as RR123456785SE, or 18 or 20 digits) and DHL (JJD… or JVGL…) are known. The line names the carrier: \"Track · UPS\".",
+                "Read aloud (orange, key R): the Mac reads the marked text, three words or more, with the voice of the text's language. While it reads, the line says \"Stop reading\" for any marked text; a click stops it.",
+                "New mail (purple, key N): a marked e-mail address starts a new mail to it in the Mac's standard mail app.",
+            ]),
+            ("Changed", [
+                "Answers in columns (times, sums, VAT) now keep each line on one line and shrink a little instead of wrapping onto a second line.",
+                "There are now 26 buttons (before 16). The new ones start at the end of your order, in the second column. Settings › Buttons switches each one on or off.",
+                "Letter keys are now P, C, T, D, U, L, W, M, R and N. Before: P, C, T, D, U, L and W.",
+                "Count and Read aloud count only words with letters, so a date or a price does not bring them.",
+            ]),
+            ("Good to know", [
+                "Not yet: DHL's link form could not be tried from here, so a DHL parcel may not open the right page.",
+                "Not yet: New mail opens the Mac's standard mail app, not AMS Mail Companion, because that app has no link for it yet.",
+                "None of the new buttons has been clicked on real marked text by you yet.",
+            ]),
+        ]),
         Release(version: "0.1.6", date: "7 December 2026", sections: [
             ("New", [
                 "Time zones now reads a date in the marking. Understood: \"December 7\", \"Dec 7\", \"December 7, 2026\", \"7 December\", \"7 Dec 2026\", Swedish month names (\"7 december\", \"3 maj\"), \"2026-12-07\", and the words today, tomorrow and tonight (Swedish idag, imorgon, i morgon, ikväll). Before, the day was always today.",

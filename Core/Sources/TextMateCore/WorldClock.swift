@@ -69,7 +69,7 @@ public enum WorldClock {
     /// 2026-12-07
     private static let isoDate = rx(#"(?<![\d-])(\d{4})-(\d{2})-(\d{2})(?![\d-])"#)
     /// December 7 · Dec. 7th, 2026 — not "May 6 pm" or "May 6:30"
-    private static let monthDay = rx(#"\b("# + monthAlt + #")\.?\s+(\d{1,2})(?:st|nd|rd|th)?(?!\s*(?:[ap]\.?m\b|[:.]\d)|\d)(?:,?\s+(\d{4})(?!\d))?"#)
+    private static let monthDay = rx(#"\b("# + monthAlt + #")\.?\s+(\d{1,2})(?:st|nd|rd|th)?(?!\s*(?:[ap]\.?m\b|[:.]\d|[-–—]\s*\d)|\d)(?:,?\s+(\d{4})(?!\d))?"#)
     /// 7 December · 7th Dec 2026 · 7 december — not the minutes of "18:12 May"
     private static let dayMonth = rx(#"(?<![:.\d])(\d{1,2})(?:st|nd|rd|th)?\.?\s+("# + monthAlt + #")\b\.?(?:,?\s+(\d{4})(?!\d))?"#)
     private static let dayWord = rx(#"\b(today|tonight|idag|ikväll|tomorrow|imorgon|i morgon)\b"#)
@@ -93,10 +93,11 @@ public enum WorldClock {
         if let m = first(isoDate), let y = Int(str(m, 1) ?? ""), let mo = Int(str(m, 2) ?? ""), let d = Int(str(m, 3) ?? "") {
             return (cut(m), .ymd(year: y, month: mo, day: d))
         }
-        if let m = first(monthDay), let mo = months[str(m, 1) ?? ""], let d = Int(str(m, 2) ?? "") {
+        // "8 Dec 9-5 pm": the number before the month is the day; only then "Dec 9".
+        if let m = first(dayMonth), let d = Int(str(m, 1) ?? ""), let mo = months[str(m, 2) ?? ""] {
             return (cut(m), .ymd(year: Int(str(m, 3) ?? ""), month: mo, day: d))
         }
-        if let m = first(dayMonth), let d = Int(str(m, 1) ?? ""), let mo = months[str(m, 2) ?? ""] {
+        if let m = first(monthDay), let mo = months[str(m, 1) ?? ""], let d = Int(str(m, 2) ?? "") {
             return (cut(m), .ymd(year: Int(str(m, 3) ?? ""), month: mo, day: d))
         }
         if let m = first(dayWord), let w = str(m, 1) {

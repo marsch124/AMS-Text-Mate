@@ -62,10 +62,16 @@ final class TextCountTests: XCTestCase {
 
 final class TidyTests: XCTestCase {
     func testJoin() {
-        XCTAssertEqual(Tidy.clean("This is an exam-\nple of  text\nfrom a PDF.\n\nNext   paragraph."), "This is an example of text from a PDF.\n\nNext paragraph.")
+        let real: (String) -> Bool = { ["example", "cooperate"].contains($0) }
+        XCTAssertEqual(Tidy.clean("This is an exam-\nple of  text\nfrom a PDF.\n\nNext   paragraph.", isWord: real), "This is an example of text from a PDF.\n\nNext paragraph.")
+        XCTAssertEqual(Tidy.clean("A well-\nknown name", isWord: real), "A well-known name")          // not a word without its hyphen: it stays
+        XCTAssertEqual(Tidy.clean("An exam-\nple"), "An exam-ple")                                    // no spelling check: nothing is taken away
+        XCTAssertNil(Tidy.clean("def f(x):\n    return x + 1\n    # more comment here"))             // indented: code stays as it is
+        XCTAssertNil(Tidy.clean("a\tb c d\ne\tf g h"))                                               // a table stays as it is
+        XCTAssertEqual(Tidy.clean("Price 5\u{00A0}000 kr\nper month"), "Price 5\u{00A0}000 kr per month")   // a hard space stays
         XCTAssertEqual(Tidy.clean("A well-\nKnown name"), "A well- Known name")
         XCTAssertEqual(Tidy.clean("Shopping list\nfor today:\n- milk\n- eggs\n1. one\n2) two"), "Shopping list for today:\n- milk\n- eggs\n1. one\n2) two")
-        XCTAssertEqual(Tidy.clean("  spaced \t out  "), "spaced out")
+        XCTAssertEqual(Tidy.clean("  spaced   out  "), "spaced out")
     }
     func testNil() {
         XCTAssertNil(Tidy.clean("One clean line."))

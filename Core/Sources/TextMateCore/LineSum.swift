@@ -7,7 +7,8 @@ public enum LineSum {
             .split(separator: "\n", omittingEmptySubsequences: true)
             .map { $0.trimmingCharacters(in: .whitespaces) }
             .filter { !$0.isEmpty }
-        guard lines.count >= 2 else { return nil }
+        // A long column is not added up: the list must never make a marking slow.
+        guard lines.count >= 2, lines.count <= 300 else { return nil }
         var values: [Double] = []
         for line in lines {
             guard let v = oneNumber(in: line) else { return nil }
@@ -22,13 +23,15 @@ public enum LineSum {
 
     private static let currencyWords: Set<String> = ["kr", "sek", "eur", "usd", "nok", "dkk", "gbp"]
 
+    private static let numberRx = try! NSRegularExpression(pattern: #"\d[\d., ]*\d|\d"#)
+
     static func oneNumber(in raw: String) -> Double? {
         var line = raw.replacingOccurrences(of: "\u{00A0}", with: " ").replacingOccurrences(of: "\u{202F}", with: " ")
         line = line.replacingOccurrences(of: #"^\s*[-•*–·]\s+"#, with: "", options: .regularExpression)
         // dates and times are not numbers
         let dateLike = [#"\d{1,2}:\d{2}"#, #"\d{4}-\d{1,2}-\d{1,2}"#, #"\d{1,2}[./]\d{1,2}[./]\d{2,4}(?!\d)"#, #"\d{1,2}/\d{1,2}(?!\d)"#]
         for p in dateLike where line.range(of: p, options: .regularExpression) != nil { return nil }
-        guard let re = try? NSRegularExpression(pattern: #"\d[\d., ]*\d|\d"#) else { return nil }
+        let re = numberRx
         let ns = line as NSString
         let matches = re.matches(in: line, range: NSRange(location: 0, length: ns.length))
         guard matches.count == 1, let m = matches.first else { return nil }

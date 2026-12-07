@@ -11,7 +11,7 @@ shot_stage() {   # name, stage text
   $H demo.stage "$MODE|$2"; sleep "${3:-0.7}"
   [ -n "$4" ] && { $H demo.tap "$4"; sleep "${5:-1.2}"; }
   read -r _ _ X Y W HH < <($H --windows "$PID" | awk '$2==3')
-  screencapture -x -R"$X,$Y,$W,$HH" "$OUT/$1-$MODE.png"
+  screencapture -x -R"$((X-60)),$Y,$((W+120)),$HH" "$OUT/$1-$MODE.png"
   $H demo.hide; sleep 0.2
 }
 shot_settings() {  # name, page

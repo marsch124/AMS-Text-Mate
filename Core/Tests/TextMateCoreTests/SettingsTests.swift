@@ -203,6 +203,7 @@ final class WorldClockTests: XCTestCase {
         XCTAssertEqual(go("2-4 pm ET"), "14:00–16:00 New York\n20:00–22:00 Stockholm")
         XCTAssertEqual(go("7 Dec 2025 18:00-19:00 PT"), "Sun 7 Dec 18:00–19:00 Los Angeles\nMon 8 Dec 03:00–04:00 Stockholm")
         XCTAssertEqual(go("kl 14.00-15.30"), "14:00–15:30 Stockholm")
+        XCTAssertEqual(go("8 Dec 2025 9-5 pm ET"), "Mon 8 Dec 09:00–17:00 New York\nMon 8 Dec 15:00–23:00 Stockholm")   // the 8th, not "Dec 9"
         XCTAssertNil(go("12.50-13.50"))          // two prices
         XCTAssertNil(go("7-9"))                  // no time
         XCTAssertNil(go("9-5 pm Pacifica"))      // an unknown place

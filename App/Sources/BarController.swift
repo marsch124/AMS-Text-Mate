@@ -208,13 +208,15 @@ final class BarController {
         case .paragon: sendToParagon(Outgoing.paragon(r.text)); hide()
         case .calendar: open(Outgoing.calendar(line.sendText ?? r.text)); hide()
         case .tidy:
-            guard let tidy = Tidy.clean(r.text) else { return }
+            // The Mac's spelling check decides whether a word split at a line end is one word ("exam-/ple") or keeps its hyphen.
+            guard let tidy = Tidy.clean(r.text, isWord: { NSSpellChecker.shared.checkSpelling(of: $0, startingAt: 0).location == NSNotFound }) else { return }
             if r.editable { hide(); replace(with: tidy) } else { copy(tidy, line: line.id) }   // read-only text: the result goes on the clipboard
         case .map: open(Address.find(r.text).flatMap(Address.mapURL)); hide()
         case .parcel: open(Parcel.find(r.text)?.url); hide()
         case .newMail: open(MailAddress.find(r.text).flatMap(MailAddress.newMailURL)); hide()
         case .speak:
-            if Speaker.shared.isSpeaking { Speaker.shared.stop() } else { Speaker.shared.read(r.text) }
+            // A line that says "Stop reading" only ever stops, also when the voice has just finished by itself.
+            if line.symbol == "stop.circle" { Speaker.shared.stop() } else { Speaker.shared.read(r.text) }
             hide()
         case .calculate, .convert, .currency, .worldClock, .dateInfo, .addUp, .percent, .vat, .count: break   // these always carry an answer
         }

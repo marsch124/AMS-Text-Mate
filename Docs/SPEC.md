@@ -191,8 +191,25 @@ The rules live in the Core package and have data tests: `swift test --package-pa
 - Endings (`WorldClock.tails`, one is dropped): standard time, daylight time, summer time, local time, time, tid, standard, daylight.
 - Round brackets (`WorldClock.splitBrackets`): the words outside decide; what stands inside counts only when nothing is left outside. "6 p.m. Pacific Time (PT)" → Pacific; "6 pm (PT)" → PT; "hello (PT) 6 pm" → nothing.
 - Settings › General hint: `Mark a time like "3 pm EST", "6 p.m. Pacific" or "15:00 New York"; …`.
-- Known limits, not built: two times or a range in one marking ("9 a.m.–5 p.m. ET", "6 p.m. PT / 9 p.m. ET"), offsets ("3 pm UTC+2"), a date in the marking; the day is always today in the marked place, so a time in a week after a clock change can be one hour off; a number with a short code still counts ("3.50 in LA").
+- Known limits, not built: two times or a range in one marking ("9 a.m.–5 p.m. ET", "6 p.m. PT / 9 p.m. ET"), offsets ("3 pm UTC+2"), a date in the marking; the day is always today in the marked place, so a time in a week after a clock change can be one hour off; a number with a short code still counts ("3.50 in LA"). (Both solved in 0.1.6.)
 - Test: `WorldClockTests.testZoneWords`.
 - A marking over a line break (time at the end of one line, place at the start of the next) is read as one piece.
 - Longest marking read as a time: 60 letters (was 40).
 - Example, Stockholm ticked, in winter: "6 p.m. Pacific" → "18:00 Los Angeles" and "03:00 Stockholm +1d".
+
+## Changes in 0.1.6 (7 December 2026)
+- Time zones reads a date in the marking. Before, the day was always today in the marked place.
+- Dates understood: "December 7", "Dec 7", "December 7, 2026", "7 December", "7 Dec 2026"; Swedish month names ("7 december", "3 maj"; table `WorldClock.months`); "2026-12-07"; the words today / tomorrow / tonight (Swedish idag / imorgon / i morgon / ikväll); a weekday alone ("Tuesday 6 p.m. Pacific" = the next Tuesday; today counts if it is a Tuesday).
+- Not understood: dates written only with numbers and a slash or dot, such as 7/12 or 12/7 (they can mean two different days).
+- Code: `WorldClock.DayRef` with cases `ymd(year:month:day:)`, `offset(days)`, `weekday(n)`. `WorldClock.takeDate` finds the date and takes it out of the text before the time is read; the result is kept in `Parsed.day`. `convert` builds the moment on that day in the marked place's calendar, so the summer or winter time of that date applies in both places.
+- With a date, every answer line starts with weekday and date instead of "+1d". Example, Stockholm ticked: "December 7, 6 p.m. Pacific" → "Mon 7 Dec 18:00 Los Angeles" and "Tue 8 Dec 03:00 Stockholm".
+- Summer or winter time of that date: before, today's was used, so a time in a week after a clock change could be one hour off. Example (2025, America already on summer time, Sweden not yet): "20 March 3 pm Eastern" → "Thu 20 Mar 15:00 New York" and "Thu 20 Mar 20:00 Stockholm" (5 hours apart instead of the usual 6).
+- No year written: this year; if that day lies more than 180 days back, next year.
+- Longest marking read as a time: 80 letters (was 60).
+- Without a date nothing changes: "6 p.m. Pacific" still shows "18:00 Los Angeles" and "03:00 Stockholm +1d".
+- Test: `WorldClockTests.testDates`.
+- Guard kept from 0.1.5: a time written with a dot and no am/pm is no time when only a day word stands beside it ("Today 2.50", "Monday 10.30" stay prices); beside a written date it is a time ("7 december 18.30"). The date and time patterns are built once (`static let`), not on every marking.
+- Year when none is written (`WorldClock.resolve`), final rule: of last year, this year and next year, the first such day that lies no more than 90 days back ("December 29" read on 15 January = last month's; "June 30" read on 15 January = the coming one). This replaces any "180 days" wording above.
+- Short weekday names count like the long ones, as day and as filler: mon, tue, tues, wed, thu, thur, thurs, fri, sat, sun, mån, tis, ons, tors, fre, lör, sön ("Wed, Dec 9 6 pm PT", "Fri 6 pm PT").
+- What the list shows: `convert(…, shortDay: true)` = weekday only ("Mon 18:00 Los Angeles" / "Tue 03:00 Stockholm"), because the full form wrapped onto two lines in the list's column (about 23 letters wide). A click copies the full form from `convert(…)` ("Mon 7 Dec 18:00 Los Angeles" / "Tue 8 Dec 03:00 Stockholm") through `line.copyText` (`BarController.lines`).
+- Known limits, not built: a range ("7 Dec 18:00-19:00 PT"), "2026-12-07T18:00", number-only dates ("12/07/2026"); on a clock-change night the first line shows the hour as written even when that hour does not exist there ("2:30 am" on the spring night).

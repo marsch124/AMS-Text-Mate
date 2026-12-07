@@ -135,6 +135,18 @@ enum GuideData {
 
     /// Newest first. A new version goes at the top.
     static let releases: [Release] = [
+        Release(version: "0.1.6", date: "7 December 2026", sections: [
+            ("New", [
+                "Time zones now reads a date in the marking. Understood: \"December 7\", \"Dec 7\", \"December 7, 2026\", \"7 December\", \"7 Dec 2026\", Swedish month names (\"7 december\", \"3 maj\"), \"2026-12-07\", and the words today, tomorrow and tonight (Swedish idag, imorgon, i morgon, ikväll). Before, the day was always today.",
+                "A weekday alone also works: \"Tuesday 6 p.m. Pacific\" means the next Tuesday; if today is a Tuesday, it means today. Short forms work too: \"Wed, Dec 9 6 pm PT\", \"Fri 6 pm PT\".",
+                "With a date, each line starts with its weekday instead of \"+1d\". Example with Stockholm ticked: \"December 7, 6 p.m. Pacific\" shows \"Mon 18:00 Los Angeles\" and \"Tue 03:00 Stockholm\". A click copies it with the full date: \"Mon 7 Dec 18:00 Los Angeles\", \"Tue 8 Dec 03:00 Stockholm\".",
+                "The answer now uses the summer or winter time of that date in both places. Before, it used today's, so a time in a week after a clock change could be one hour off. Example (in 2025): \"20 March 3 pm Eastern\" shows \"Thu 15:00 New York\" and \"Thu 20:00 Stockholm\", 5 hours apart instead of the usual 6, because America is already on summer time and Sweden is not yet.",
+                "No year written: the nearest such day. \"December 29\" read in January is last month's; a day more than 90 days back means the coming one.",
+                "A marking may now be up to 80 letters long to be read as a time (was 60).",
+                "Without a date nothing changes: \"6 p.m. Pacific\" still shows \"18:00 Los Angeles\" and \"03:00 Stockholm +1d\".",
+                "Not understood: a date written only with numbers and a slash or dot, such as 7/12 or 12/7, because it can mean two different days.",
+            ]),
+        ]),
         Release(version: "0.1.5", date: "7 December 2026", sections: [
             ("Fixed", [
                 "Marking \"6 p.m. Pacific\" in an email now brings the Time zones line. Before, only short codes (PST, PT, EST) and city names were understood, so a time with a plain zone word got nothing.",

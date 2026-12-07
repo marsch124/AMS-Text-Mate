@@ -106,8 +106,10 @@ final class BarController {
                 guard let a = Money.parse(r.text), let sek = Rates.sek(a, rates: model.rates) else { model.loadRates(); continue }
                 line.answer = Money.format(sek: sek)
             case .worldClock:
-                guard let a = WorldClock.convert(r.text, show: model.settings.clockCities) else { continue }
+                // The list shows the weekday only ("Mon 18:00 Los Angeles") so a line fits; a click copies the full date.
+                guard let a = WorldClock.convert(r.text, show: model.settings.clockCities, shortDay: true) else { continue }
                 line.answer = a
+                line.copyText = WorldClock.convert(r.text, show: model.settings.clockCities)
             default: break
             }
             out.append(line)

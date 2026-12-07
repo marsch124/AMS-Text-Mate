@@ -112,8 +112,6 @@ final class WorldClockTests: XCTestCase {
         XCTAssertEqual(go("3 pm in New York"), "15:00 New York\n21:00 Stockholm")
         XCTAssertEqual(go("2 p.m. Central"), "14:00 Chicago\n21:00 Stockholm")
         XCTAssertEqual(go("6 p.m. Pacific Time (PT)"), want)
-        XCTAssertEqual(go("Tuesday, 6 p.m. Pacific"), want)
-        XCTAssertEqual(go("6 p.m. Pacific on Tuesday"), want)
         XCTAssertEqual(go("6 pm Pacific Standard"), want)
         XCTAssertEqual(go("klockan 18:00"), "18:00 Stockholm")
         XCTAssertEqual(go("at 6 pm"), "18:00 Stockholm")
@@ -127,5 +125,42 @@ final class WorldClockTests: XCTestCase {
         XCTAssertNil(go("Version 2.10 Central"))
         XCTAssertNil(go("Pacific"))            // the word alone is not a place
         XCTAssertNil(go("6 p.m. Pacifica"))    // an unknown place stays unknown
+    }
+
+    /// 0.1.6: a date in the marking gives each line its own day and that day's summer or winter time.
+    func testDates() {
+        let now = Date(timeIntervalSince1970: 1_736_942_400)   // Wednesday 15 January 2025, 12:00 UTC
+        let sthlm = TimeZone(identifier: "Europe/Stockholm")!
+        func go(_ t: String, _ show: [String] = ["Stockholm"]) -> String? { WorldClock.convert(t, now: now, local: sthlm, show: show) }
+        let dec = "Sun 7 Dec 18:00 Los Angeles\nMon 8 Dec 03:00 Stockholm"
+        // no year written, read on 15 January: the 7 December 39 days back (a Saturday)
+        let last = "Sat 7 Dec 18:00 Los Angeles\nSun 8 Dec 03:00 Stockholm"
+        XCTAssertEqual(go("December 7, 6 p.m. Pacific"), last)
+        XCTAssertEqual(go("Sunday, December 7, 2025 at 6 p.m. Pacific Standard Time"), dec)
+        XCTAssertEqual(go("7 Dec 6 pm PT"), last)
+        XCTAssertEqual(WorldClock.convert("7 Dec 6 pm PT", now: now, local: sthlm, show: ["Stockholm"], shortDay: true), "Sat 18:00 Los Angeles\nSun 03:00 Stockholm")
+        XCTAssertEqual(go("Dec. 7th 6pm (PT)"), last)
+        XCTAssertEqual(go("2025-12-07 18:00 Los Angeles"), dec)
+        // summer time on that day: Los Angeles UTC−7, Stockholm UTC+2
+        XCTAssertEqual(go("July 1, 6 p.m. Pacific"), "Tue 1 Jul 18:00 Los Angeles\nWed 2 Jul 03:00 Stockholm")
+        // the weeks between the American and the European clock change: 5 hours apart, not 6
+        XCTAssertEqual(go("20 March 3 pm Eastern"), "Thu 20 Mar 15:00 New York\nThu 20 Mar 20:00 Stockholm")
+        XCTAssertEqual(go("tomorrow 3 pm EST"), "Thu 16 Jan 15:00 New York\nThu 16 Jan 21:00 Stockholm")
+        XCTAssertEqual(go("Tuesday, 6 p.m. Pacific"), "Tue 21 Jan 18:00 Los Angeles\nWed 22 Jan 03:00 Stockholm")
+        XCTAssertEqual(go("6 p.m. Pacific on Wednesday"), "Wed 15 Jan 18:00 Los Angeles\nThu 16 Jan 03:00 Stockholm")
+        XCTAssertEqual(go("7 december kl 18:00"), "Sat 7 Dec 18:00 Stockholm")
+        XCTAssertEqual(go("January 2, 3 pm EST"), "Thu 2 Jan 15:00 New York\nThu 2 Jan 21:00 Stockholm")      // 13 days back: still this year
+        XCTAssertEqual(go("June 30, 2024 3 pm EST"), "Sun 30 Jun 15:00 New York\nSun 30 Jun 21:00 Stockholm")  // a written year is kept
+        XCTAssertEqual(go("December 29, 3 pm EST"), "Sun 29 Dec 15:00 New York\nSun 29 Dec 21:00 Stockholm")   // 17 days back: last month's
+        XCTAssertEqual(go("June 30 3 pm Eastern"), "Mon 30 Jun 15:00 New York\nMon 30 Jun 21:00 Stockholm")     // the coming one
+        XCTAssertEqual(go("Sat, Dec 7 6pm PT"), last)
+        XCTAssertEqual(go("Fri 6 pm PT"), "Fri 17 Jan 18:00 Los Angeles\nSat 18 Jan 03:00 Stockholm")
+        XCTAssertEqual(go("Oct 17 3 pm EST"), "Thu 17 Oct 15:00 New York\nThu 17 Oct 21:00 Stockholm")   // exactly 90 days back, across a clock change
+        XCTAssertEqual(go("Feb 29 3 pm EST"), "Tue 29 Feb 15:00 New York\nTue 29 Feb 21:00 Stockholm")   // the next leap day, 2028
+        XCTAssertEqual(go("7 december 18.30"), "Sat 7 Dec 18:30 Stockholm")
+        XCTAssertNil(go("Monday 10.30"))                        // a day word and a dotted number: a price
+        XCTAssertNil(go("February 30, 3 pm EST"))               // no such day
+        XCTAssertEqual(go("May 6 pm EST"), nil)                 // "May" is no place; "6 pm" is not a day
+        XCTAssertEqual(go("18:12 Los Angeles"), "18:12 Los Angeles\n03:12 Stockholm +1d")   // no date: as before
     }
 }

@@ -20,7 +20,7 @@ targets:
       properties:
         CFBundleDisplayName: AMS Text Mate
         CFBundleShortVersionString: "0.1.5"
-        CFBundleVersion: "14"
+        CFBundleVersion: "15"
         LSUIElement: true
         CFBundleIconFile: AppIcon
         LSApplicationCategoryType: public.app-category.utilities

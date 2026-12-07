@@ -163,4 +163,55 @@ final class WorldClockTests: XCTestCase {
         XCTAssertEqual(go("May 6 pm EST"), nil)                 // "May" is no place; "6 pm" is not a day
         XCTAssertEqual(go("18:12 Los Angeles"), "18:12 Los Angeles\n03:12 Stockholm +1d")   // no date: as before
     }
+
+    /// 0.2: from–to times, written offsets, the time left, and the event in the Mac's own time.
+    func testRangesOffsetsLeftEvent() {
+        let now = Date(timeIntervalSince1970: 1_736_942_400)   // Wednesday 15 January 2025, 12:00 UTC = 13:00 in Stockholm
+        let sthlm = TimeZone(identifier: "Europe/Stockholm")!
+        func go(_ t: String, left: Bool = false) -> String? { WorldClock.convert(t, now: now, local: sthlm, show: ["Stockholm"], timeLeft: left) }
+        let office = "09:00–17:00 New York\n15:00–23:00 Stockholm"
+        XCTAssertEqual(go("9 a.m.–5 p.m. ET"), office)
+        XCTAssertEqual(go("9–5 pm ET"), office)
+        XCTAssertEqual(go("9:00 am to 5:00 pm Eastern Time"), office)
+        XCTAssertEqual(go("09:00-17:00 New York"), office)
+        XCTAssertEqual(go("2-4 pm ET"), "14:00–16:00 New York\n20:00–22:00 Stockholm")
+        XCTAssertEqual(go("7 Dec 2025 18:00-19:00 PT"), "Sun 7 Dec 18:00–19:00 Los Angeles\nMon 8 Dec 03:00–04:00 Stockholm")
+        XCTAssertEqual(go("kl 14.00-15.30"), "14:00–15:30 Stockholm")
+        XCTAssertNil(go("12.50-13.50"))          // two prices
+        XCTAssertNil(go("7-9"))                  // no time
+        XCTAssertNil(go("9-5 pm Pacifica"))      // an unknown place
+        XCTAssertEqual(go("3 pm UTC+2"), "15:00 UTC+2\n14:00 Stockholm")
+        XCTAssertEqual(go("15:00 GMT-5"), "15:00 UTC−5\n21:00 Stockholm")
+        XCTAssertEqual(go("9:30 UTC+5:30"), "09:30 UTC+5:30\n05:00 Stockholm")
+        XCTAssertEqual(go("3 pm UTC"), "15:00 UTC\n16:00 Stockholm")
+        XCTAssertNil(go("3 pm UTC+2 Berlin"))    // an offset and a place
+        XCTAssertEqual(go("6 p.m. Pacific", left: true), "18:00 Los Angeles\n03:00 Stockholm +1d\nin 14 h")
+        XCTAssertEqual(go("7:10 am ET", left: true), "07:10 New York\n13:10 Stockholm\nin 10 min")
+        XCTAssertEqual(go("6 am ET", left: true), "06:00 New York\n12:00 Stockholm\n1 h ago")
+        XCTAssertEqual(go("20 March 3 pm Eastern", left: true), "Thu 20 Mar 15:00 New York\nThu 20 Mar 20:00 Stockholm\nin 64 days")
+        XCTAssertEqual(WorldClock.left(from: now, to: now.addingTimeInterval(250 * 60)), "in 4 h 10 min")
+
+        let event = WorldClock.localEvent("December 7, 2025 6 p.m. Pacific", now: now, local: sthlm)
+        XCTAssertEqual(event?.text, "Event 8 Dec 03:00")
+        XCTAssertEqual(event?.label, "Mon 03:00")
+        XCTAssertEqual(WorldClock.localEvent("9–5 pm ET", now: now, local: sthlm)?.text, "Event 15 Jan 15:00-23:00")
+        XCTAssertNil(WorldClock.localEvent("kl 15:00", now: now, local: sthlm))         // no other place
+        XCTAssertNil(WorldClock.localEvent("15:00 CET", now: now, local: sthlm))        // the Mac's own time
+        XCTAssertNil(WorldClock.localEvent("Lunch with Karin Fri 12:30", now: now, local: sthlm))
+    }
+
+    func testDateInfo() {
+        let now = Date(timeIntervalSince1970: 1_736_942_400)   // Wednesday 15 January 2025
+        let sthlm = TimeZone(identifier: "Europe/Stockholm")!
+        func go(_ t: String) -> String? { DateInfo.answer(t, now: now, zone: sthlm) }
+        XCTAssertEqual(go("14 March 2027"), "Sun 14 Mar 2027\nin 788 days · week 10")
+        XCTAssertEqual(go("Sunday, March 14, 2027"), "Sun 14 Mar 2027\nin 788 days · week 10")
+        XCTAssertEqual(go("2025-01-16"), "Thu 16 Jan 2025\ntomorrow · week 3")
+        XCTAssertEqual(go("15 januari"), "Wed 15 Jan 2025\ntoday · week 3")
+        XCTAssertEqual(go("Dec 29"), "Sun 29 Dec 2024\n17 days ago · week 52")
+        XCTAssertNil(go("14 March 2027 at 3 pm"))   // a time too: that is the Time zones button
+        XCTAssertNil(go("meet on 14 March"))
+        XCTAssertNil(go("tomorrow"))
+        XCTAssertNil(go("30 February"))
+    }
 }

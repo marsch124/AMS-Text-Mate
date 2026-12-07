@@ -40,7 +40,13 @@ public enum WorldClock {
         case weekday(Int)
     }
 
-    struct Parsed { var hour: Int?; var minute: Int; var zone: TimeZone?; var day: DayRef? = nil }
+    struct Parsed {
+        var hour: Int?; var minute: Int; var zone: TimeZone?; var day: DayRef? = nil
+        /// A from–to time ("9 a.m.–5 p.m. ET"): where it ends.
+        var endHour: Int? = nil; var endMinute = 0
+        /// How a written offset reads in the answer: "UTC+2".
+        var label: String? = nil
+    }
 
     /// Month names and short forms, English and Swedish (lower case) → 1…12.
     static let months: [String: Int] = [
@@ -68,6 +74,10 @@ public enum WorldClock {
     private static let dayMonth = rx(#"(?<![:.\d])(\d{1,2})(?:st|nd|rd|th)?\.?\s+("# + monthAlt + #")\b\.?(?:,?\s+(\d{4})(?!\d))?"#)
     private static let dayWord = rx(#"\b(today|tonight|idag|ikväll|tomorrow|imorgon|i morgon)\b"#)
     private static let weekdayWord = rx("\\b(" + weekdays.keys.sorted { $0.count > $1.count }.joined(separator: "|") + ")\\b")
+    /// 9 a.m.–5 p.m. · 18:00-19:00 · 9–5 pm · 14.00 till 15.30
+    private static let rangeRx = rx(#"(?:\b(?:klockan|kl\.?)\s*)?\b(\d{1,2})(?:[.:](\d{2}))?\s*(a\.?m\.?|p\.?m\.?)?\s*(?:-|–|—|\bto\b|\btill\b|\buntil\b)\s*(\d{1,2})(?:[.:](\d{2}))?\s*(a\.?m\.?|p\.?m\.?)?(?![\d:])"#)
+    /// UTC+2 · GMT-5 · UTC+5:30
+    private static let offsetRx = rx(#"\b(utc|gmt)\s*([+\-−–])\s*(\d{1,2})(?::?(\d{2}))?(?!\d)"#)
     private static let timeRx = rx(#"(?:\b(?:klockan|kl\.?)\s*)?\b(\d{1,2})(?:[.:](\d{2}))?\s*(a\.?m\.?|p\.?m\.?)?(?![\d:])"#)
 
     /// Finds a written date and takes it out of the text, so its numbers are not read as the time.
@@ -154,43 +164,99 @@ public enum WorldClock {
         return nil
     }
 
+    /// Finds a written offset ("UTC+2", "GMT-5", "UTC+5:30") and takes it out of the text.
+    static func takeOffset(_ t: String) -> (rest: String, zone: TimeZone?, label: String?) {
+        let ns = t as NSString
+        guard let m = offsetRx.firstMatch(in: t, range: NSRange(location: 0, length: ns.length)) else { return (t, nil, nil) }
+        let minus = ns.substring(with: m.range(at: 2)) != "+"
+        let h = Int(ns.substring(with: m.range(at: 3))) ?? 0
+        let min = m.range(at: 4).location == NSNotFound ? 0 : Int(ns.substring(with: m.range(at: 4))) ?? 0
+        guard h <= 14, min < 60, let z = TimeZone(secondsFromGMT: (minus ? -1 : 1) * (h * 3600 + min * 60)) else { return (t, nil, nil) }
+        let label = "UTC" + (minus ? "−" : "+") + String(h) + (min > 0 ? String(format: ":%02d", min) : "")
+        return (ns.replacingCharacters(in: m.range, with: " "), z, label)
+    }
+
+    /// The clock hour 0…23 of a written hour with its am/pm; nil when there is no such hour.
+    private static func clock(_ h: Int, _ ampm: String?) -> Int? {
+        guard let ampm else { return h < 24 ? h : nil }
+        guard (1...12).contains(h) else { return nil }
+        return h % 12 + (ampm.hasPrefix("p") ? 12 : 0)
+    }
+
+    /// What stands beside the time: the place, cleaned. "6 p.m. Pacific Time (PT)": the words outside the brackets decide;
+    /// the brackets only when nothing else is there. `bare` = nothing but the time was marked.
+    private static func beside(_ ns: NSString, without range: NSRange) -> (place: String, bare: Bool) {
+        let parts = splitBrackets(ns.replacingCharacters(in: range, with: " "))
+        let place = cleanPlace(parts.outside).isEmpty ? cleanPlace(parts.inside) : cleanPlace(parts.outside)
+        let bare = (parts.outside + parts.inside).allSatisfy { $0.isWhitespace || ",.;:–—-".contains($0) }
+        return (place, bare)
+    }
+
+    /// A from–to time. `.none` = the text holds no such thing (read it as one time); `.some(nil)` = it does, but not with a known place.
+    private static func parseRange(_ t: String, day: DayRef?, fixed: TimeZone?, label: String?) -> Parsed?? {
+        let ns = t as NSString
+        guard let m = rangeRx.firstMatch(in: t, range: NSRange(location: 0, length: ns.length)) else { return .none }
+        func str(_ i: Int) -> String? { m.range(at: i).location == NSNotFound ? nil : ns.substring(with: m.range(at: i)).lowercased() }
+        guard let h1 = Int(str(1) ?? ""), let h2 = Int(str(4) ?? "") else { return .none }
+        let min1 = Int(str(2) ?? ""), min2 = Int(str(5) ?? "")
+        var ap1 = str(3)
+        let ap2 = str(6)
+        // "7-9" is no time; "9–5 pm" is: the end needs minutes or am/pm, the start too unless the end says am/pm.
+        guard min2 != nil || ap2 != nil, min1 != nil || ap1 != nil || ap2 != nil else { return .none }
+        // "9–5 pm" = 9 am to 5 pm, "2–4 pm" = 2 pm to 4 pm: the start takes the end's half of the day unless it would then come after it.
+        if ap1 == nil, let ap2, (1...12).contains(h1) {
+            ap1 = (h1 % 12) > (h2 % 12) ? (ap2.hasPrefix("p") ? "am" : "pm") : ap2
+        }
+        guard let start = clock(h1, ap1), var end = clock(h2, ap2), (min1 ?? 0) < 60, (min2 ?? 0) < 60 else { return .none }
+        // "9 am – 5:00": an end before the start with no am/pm of its own is the afternoon.
+        if ap2 == nil, ap1 != nil, end < 12, end * 60 + (min2 ?? 0) <= start * 60 + (min1 ?? 0) { end += 12 }
+        var parsed = Parsed(hour: start, minute: min1 ?? 0, zone: fixed, day: day, endHour: end, endMinute: min2 ?? 0, label: label)
+        let (place, bare) = beside(ns, without: m.range)
+        if place.isEmpty {
+            // "12.50-13.50" alone is two prices: dotted times need am/pm, "kl", a written date, a place or an offset.
+            var written = false
+            if let day, case .ymd = day { written = true }
+            let dotted = ap1 == nil && ap2 == nil && !ns.substring(with: m.range).contains(":")
+            let kl = (str(0) ?? "").hasPrefix("k")
+            if dotted && !kl && !written && fixed == nil { return .some(nil) }
+            if !bare && dotted && !kl { return .some(nil) }
+            return parsed
+        }
+        guard fixed == nil, let z = zone(named: place, withTime: true) else { return .some(nil) }
+        parsed.zone = z
+        return parsed
+    }
+
     /// nil when the text is not a time and/or a known place.
     static func parse(_ text: String) -> Parsed? {
         // A marking that runs over a line break ("6 p.m." / "Pacific") is one piece: every run of spaces or breaks is one space.
         let whole = text.split(whereSeparator: { $0.isWhitespace }).joined(separator: " ")
         guard !whole.isEmpty, whole.count <= 80 else { return nil }
-        // "December 7, 6 p.m. Pacific": the date is taken out first and kept for the answer.
-        let (t, day) = takeDate(whole)
+        // "December 7, 6 p.m. Pacific": the date is taken out first and kept for the answer; then an offset ("UTC+2").
+        let (afterDate, day) = takeDate(whole)
+        let (t, fixed, label) = takeOffset(afterDate)
+        if let range = parseRange(t, day: day, fixed: fixed, label: label) { return range }
         // time: 15:00 · 15.30 · 3 pm · 3:30pm · kl 15:00
-        let re = timeRx
         let ns = t as NSString
-        for m in re.matches(in: t, range: NSRange(location: 0, length: ns.length)) {
+        for m in timeRx.matches(in: t, range: NSRange(location: 0, length: ns.length)) {
             let hourS = ns.substring(with: m.range(at: 1))
             let hasMin = m.range(at: 2).location != NSNotFound
             let ampm = m.range(at: 3).location != NSNotFound ? ns.substring(with: m.range(at: 3)).lowercased() : nil
             // A bare number ("15") is not a time: it needs minutes or am/pm.
-            guard hasMin || ampm != nil, var h = Int(hourS) else { continue }
+            guard hasMin || ampm != nil, let written = Int(hourS), let h = clock(written, ampm) else { continue }
             let minute = hasMin ? Int(ns.substring(with: m.range(at: 2))) ?? 0 : 0
             guard minute < 60 else { continue }
-            if let ampm {
-                guard (1...12).contains(h) else { continue }
-                let pm = ampm.hasPrefix("p")
-                h = h % 12 + (pm ? 12 : 0)
-            } else { guard h < 24 else { continue } }
-            // "6 p.m. Pacific Time (PT)": the words outside the brackets decide; the brackets only when nothing else is there.
-            let parts = splitBrackets(ns.replacingCharacters(in: m.range, with: " "))
-            let rest = cleanPlace(parts.outside).isEmpty ? cleanPlace(parts.inside) : cleanPlace(parts.outside)
+            let (rest, onlyTime) = beside(ns, without: m.range)
             if rest.isEmpty {
                 // Only filler words beside it ("on 12.50", "Today 2.50"): a number with a dot is then a price, not a time.
-                let onlyTime = (parts.outside + parts.inside).allSatisfy { $0.isWhitespace || ",.;:–—-".contains($0) }
                 let dotted = hasMin && ampm == nil && ns.substring(with: NSRange(location: NSMaxRange(m.range(at: 1)), length: 1)) == "."
                 // A day word counts as such a filler ("Today 2.50"); a written date does not ("7 december 18.30").
                 var looseDay = false
                 if let day, case .ymd = day {} else { looseDay = day != nil }
-                if (!onlyTime || looseDay) && dotted { return nil }
-                return Parsed(hour: h, minute: minute, zone: nil, day: day)
+                if (!onlyTime || looseDay) && dotted && fixed == nil { return nil }
+                return Parsed(hour: h, minute: minute, zone: fixed, day: day, label: label)
             }
-            guard let z = zone(named: rest, withTime: true) else { return nil }
+            guard fixed == nil, let z = zone(named: rest, withTime: true) else { return nil }
             return Parsed(hour: h, minute: minute, zone: z, day: day)
         }
         // only a place: the time now there
@@ -228,25 +294,48 @@ public enum WorldClock {
         }
     }
 
-    /// One line per chosen city: "09:00 New York" (+1d / −1d when the day differs from the source's day).
-    /// With a written date every line carries its own day instead: "Mon 7 Dec 18:00 Los Angeles";
-    /// `shortDay` leaves only the weekday ("Mon 18:00 Los Angeles"), so a line fits the list's width.
-    public static func convert(_ text: String, now: Date = Date(), local: TimeZone = .current, show: [String], shortDay: Bool = false) -> String? {
-        guard let p = parse(text) else { return nil }
+    /// The marked moment (and where a from–to time ends) in the marked place. nil when the written day does not exist.
+    private static func moments(_ p: Parsed, now: Date, local: TimeZone) -> (start: Date, end: Date?, source: TimeZone)? {
         let source = p.zone ?? local
         var cal = Calendar(identifier: .gregorian)
         cal.timeZone = source
-        var moment = now
-        if let h = p.hour {
-            var d = cal.dateComponents([.year, .month, .day], from: now)
-            if let day = p.day {
-                guard let written = resolve(day, now: now, cal: cal) else { return nil }
-                d = written
-            }
-            d.hour = h; d.minute = p.minute
-            guard let at = cal.date(from: d) else { return nil }
-            moment = at
+        guard let h = p.hour else { return (now, nil, source) }
+        var d = cal.dateComponents([.year, .month, .day], from: now)
+        if let day = p.day {
+            guard let written = resolve(day, now: now, cal: cal) else { return nil }
+            d = written
         }
+        d.hour = h; d.minute = p.minute
+        guard let start = cal.date(from: d) else { return nil }
+        var end: Date?
+        if let eh = p.endHour {
+            d.hour = eh; d.minute = p.endMinute
+            if let at = cal.date(from: d) { end = at > start ? at : cal.date(byAdding: .day, value: 1, to: at) }
+        }
+        return (start, end, source)
+    }
+
+    /// "in 4 h 10 min", "25 min ago", "in 12 days", "now".
+    static func left(from now: Date, to moment: Date) -> String {
+        let seconds = moment.timeIntervalSince(now)
+        let m = Int((abs(seconds) / 60).rounded())
+        if m < 1 { return "now" }
+        let words: String
+        if m < 60 { words = "\(m) min" }
+        else if m < 48 * 60 { words = m % 60 == 0 ? "\(m / 60) h" : "\(m / 60) h \(m % 60) min" }
+        else { words = "\(Int((Double(m) / 1440).rounded())) days" }
+        return seconds > 0 ? "in " + words : words + " ago"
+    }
+
+    /// One line per chosen city: "09:00 New York" (+1d / −1d when the day differs from the source's day).
+    /// With a written date every line carries its own day instead: "Mon 7 Dec 18:00 Los Angeles";
+    /// `shortDay` leaves only the weekday ("Mon 18:00 Los Angeles"), so a line fits the list's width.
+    /// A from–to time gives "15:00–23:00 Stockholm". `timeLeft` adds a last line: "in 4 h 10 min".
+    public static func convert(_ text: String, now: Date = Date(), local: TimeZone = .current, show: [String],
+                               shortDay: Bool = false, timeLeft: Bool = false) -> String? {
+        guard let p = parse(text), let (moment, end, source) = moments(p, now: now, local: local) else { return nil }
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = source
         let dated = p.day != nil && p.hour != nil
         func stamp(_ tz: TimeZone) -> String {
             var c = Calendar(identifier: .gregorian); c.timeZone = tz
@@ -254,14 +343,19 @@ public enum WorldClock {
             let name = dayNames[((k.weekday ?? 1) + 6) % 7]
             return shortDay ? name + " " : "\(name) \(k.day ?? 1) \(monthNames[((k.month ?? 1) + 11) % 12]) "
         }
+        func hhmm(_ at: Date, _ tz: TimeZone) -> String {
+            var c = Calendar(identifier: .gregorian); c.timeZone = tz
+            let k = c.dateComponents([.hour, .minute], from: at)
+            return String(format: "%02d:%02d", k.hour ?? 0, k.minute ?? 0)
+        }
+        func span(_ tz: TimeZone) -> String { hhmm(moment, tz) + (end.map { "–" + hhmm($0, tz) } ?? "") }
         let sourceDay = cal.startOfDay(for: moment)
         var lines: [String] = []
         for name in show {
             guard let c = cities.first(where: { $0.name == name }), let tz = TimeZone(identifier: c.zone) else { continue }
             if tz.identifier == source.identifier && p.zone != nil { continue }   // the place that was marked
             var cc = Calendar(identifier: .gregorian); cc.timeZone = tz
-            let comps = cc.dateComponents([.year, .month, .day, .hour, .minute], from: moment)
-            var line = String(format: "%02d:%02d %@", comps.hour ?? 0, comps.minute ?? 0, c.name)
+            var line = span(tz) + " " + c.name
             if dated { line = stamp(tz) + line } else {
                 let dayDiff = cc.dateComponents([.day], from: sourceDay.dayOnly(in: source, as: tz, cal: cal), to: cc.startOfDay(for: moment)).day ?? 0
                 if dayDiff > 0 { line += " +\(dayDiff)d" } else if dayDiff < 0 { line += " −\(-dayDiff)d" }
@@ -271,10 +365,30 @@ public enum WorldClock {
         guard !lines.isEmpty else { return nil }
         if let z = p.zone, p.hour != nil {
             let c = cities.first { TimeZone(identifier: $0.zone)?.identifier == z.identifier }
-            let head = String(format: "%02d:%02d %@", p.hour ?? 0, p.minute, c?.name ?? z.abbreviation() ?? "UTC")
-            lines.insert((dated ? stamp(z) : "") + head, at: 0)
+            // The hour as written (a from–to time: as worked out), so the first line repeats what was marked.
+            let written = end == nil ? String(format: "%02d:%02d", p.hour ?? 0, p.minute) : span(z)
+            lines.insert((dated ? stamp(z) : "") + written + " " + (c?.name ?? p.label ?? (z.identifier == "UTC" ? "UTC" : z.abbreviation() ?? "UTC")), at: 0)
         }
+        if timeLeft, p.hour != nil { lines.append(left(from: now, to: moment)) }
         return lines.joined(separator: "\n")
+    }
+
+    /// A marked time in another place, as words for a new calendar event in the Mac's own time:
+    /// "Event 8 Dec 03:00" (a from–to time: "Event 8 Dec 03:00-04:00") and a short label for the button, "Tue 03:00".
+    /// nil when the text names no other place (then the calendar gets the text as it is).
+    public static func localEvent(_ text: String, now: Date = Date(), local: TimeZone = .current) -> (text: String, label: String)? {
+        guard let p = parse(text), p.hour != nil, let z = p.zone,
+              let (start, end, _) = moments(p, now: now, local: local),
+              z.secondsFromGMT(for: start) != local.secondsFromGMT(for: start) else { return nil }
+        var c = Calendar(identifier: .gregorian); c.timeZone = local
+        func hhmm(_ at: Date) -> String {
+            let k = c.dateComponents([.hour, .minute], from: at)
+            return String(format: "%02d:%02d", k.hour ?? 0, k.minute ?? 0)
+        }
+        let k = c.dateComponents([.weekday, .day, .month], from: start)
+        let span = hhmm(start) + (end.map { "-" + hhmm($0) } ?? "")
+        let label = dayNames[((k.weekday ?? 1) + 6) % 7] + " " + hhmm(start)
+        return ("Event \(k.day ?? 1) \(monthNames[((k.month ?? 1) + 11) % 12]) \(span)", label)
     }
 }
 

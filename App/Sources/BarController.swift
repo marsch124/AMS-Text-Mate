@@ -79,7 +79,7 @@ final class BarController {
         }
         return Context(text: r.text, editable: r.editable,
                        clipboardHasText: !(NSPasteboard.general.string(forType: .string) ?? "").isEmpty,
-                       misspelled: misspelled, pathExists: exists)
+                       misspelled: misspelled, pathExists: exists, speaking: Speaker.shared.isSpeaking)
     }
 
     private func guesses(_ word: String) -> [String] {
@@ -109,7 +109,34 @@ final class BarController {
                 // The list shows the weekday only ("Mon 18:00 Los Angeles") so a line fits; a click copies the full date.
                 guard let a = WorldClock.convert(r.text, show: model.settings.clockCities, shortDay: true) else { continue }
                 line.answer = a
+                line.tight = true
+                line.note = WorldClock.timeLeft(r.text)
                 line.copyText = WorldClock.convert(r.text, show: model.settings.clockCities)
+            case .calendar:
+                // A time in another place: the calendar gets it in the Mac's own time, and the line says which.
+                if let event = WorldClock.localEvent(r.text) {
+                    line.word = "Calendar · " + event.label
+                    line.sendText = event.text
+                }
+            case .dateInfo:
+                guard let a = DateInfo.answer(r.text) else { continue }
+                line.answer = a; line.tight = true
+            case .addUp:
+                guard let a = LineSum.answer(r.text) else { continue }
+                line.answer = a.shown; line.copyText = a.copy; line.tight = true
+            case .percent:
+                guard let a = Percent.answer(r.text) else { continue }
+                line.answer = a.shown; line.copyText = a.copy
+            case .vat:
+                guard let a = Vat.answer(r.text) else { continue }
+                line.answer = a.shown; line.copyText = a.copy; line.tight = true
+            case .count:
+                guard let a = TextCount.answer(r.text) else { continue }
+                line.answer = a; line.tight = true
+            case .parcel:
+                if let p = Parcel.find(r.text) { line.word = "Track · " + p.carrier }
+            case .speak:
+                if Speaker.shared.isSpeaking { line.word = "Stop reading"; line.symbol = "stop.circle" }
             default: break
             }
             out.append(line)
@@ -179,8 +206,17 @@ final class BarController {
             NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: path)])
             hide()
         case .paragon: sendToParagon(Outgoing.paragon(r.text)); hide()
-        case .calendar: open(Outgoing.calendar(r.text)); hide()
-        case .calculate, .convert, .currency, .worldClock: break   // these always carry an answer
+        case .calendar: open(Outgoing.calendar(line.sendText ?? r.text)); hide()
+        case .tidy:
+            guard let tidy = Tidy.clean(r.text) else { return }
+            if r.editable { hide(); replace(with: tidy) } else { copy(tidy, line: line.id) }   // read-only text: the result goes on the clipboard
+        case .map: open(Address.find(r.text).flatMap(Address.mapURL)); hide()
+        case .parcel: open(Parcel.find(r.text)?.url); hide()
+        case .newMail: open(MailAddress.find(r.text).flatMap(MailAddress.newMailURL)); hide()
+        case .speak:
+            if Speaker.shared.isSpeaking { Speaker.shared.stop() } else { Speaker.shared.read(r.text) }
+            hide()
+        case .calculate, .convert, .currency, .worldClock, .dateInfo, .addUp, .percent, .vat, .count: break   // these always carry an answer
         }
     }
 

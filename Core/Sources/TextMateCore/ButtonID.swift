@@ -10,6 +10,10 @@ public enum ButtonID: String, CaseIterable, Codable, Sendable {
     case calculate, convert, currency
     case paragon, calendar
     case worldClock
+    case dateInfo, addUp, percent, vat, count
+    case tidy
+    case map, parcel, speak
+    case newMail
 
     public var word: String {
         switch self {
@@ -29,6 +33,16 @@ public enum ButtonID: String, CaseIterable, Codable, Sendable {
         case .paragon: return "PARAGON"
         case .calendar: return "Calendar"
         case .worldClock: return "Time zones"
+        case .dateInfo: return "Date"
+        case .addUp: return "Add up"
+        case .percent: return "Percent"
+        case .vat: return "VAT"
+        case .count: return "Count"
+        case .tidy: return "Tidy up"
+        case .map: return "Map"
+        case .parcel: return "Track parcel"
+        case .speak: return "Read aloud"
+        case .newMail: return "New mail"
         }
     }
 
@@ -50,15 +64,25 @@ public enum ButtonID: String, CaseIterable, Codable, Sendable {
         case .paragon: return "tray.and.arrow.down"
         case .calendar: return "calendar.badge.plus"
         case .worldClock: return "globe"
+        case .dateInfo: return "calendar"
+        case .addUp: return "sum"
+        case .percent: return "percent"
+        case .vat: return "banknote"
+        case .count: return "textformat.123"
+        case .tidy: return "paragraphsign"
+        case .map: return "map"
+        case .parcel: return "shippingbox"
+        case .speak: return "speaker.wave.2"
+        case .newMail: return "envelope"
         }
     }
 
     public var group: ButtonGroup {
         switch self {
-        case .pastePlain, .uppercase, .lowercase, .sortLines, .spelling: return .edit
-        case .search, .openLink, .translate, .dictionary, .revealInFinder: return .lookUp
-        case .calculate, .convert, .currency, .worldClock: return .workOut
-        case .paragon, .calendar: return .sendTo
+        case .pastePlain, .uppercase, .lowercase, .sortLines, .spelling, .tidy: return .edit
+        case .search, .openLink, .translate, .dictionary, .revealInFinder, .map, .parcel, .speak: return .lookUp
+        case .calculate, .convert, .currency, .worldClock, .dateInfo, .addUp, .percent, .vat, .count: return .workOut
+        case .paragon, .calendar, .newMail: return .sendTo
         }
     }
 }
@@ -74,6 +98,9 @@ public extension ButtonID {
         case .uppercase: return "U"
         case .lowercase: return "L"
         case .worldClock: return "W"
+        case .map: return "M"
+        case .speak: return "R"
+        case .newMail: return "N"
         default: return nil
         }
     }

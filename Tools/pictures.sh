@@ -25,6 +25,17 @@ for MODE in day night; do
   PID=$(pgrep -n -f "AMS Text Mate.app/Contents/MacOS/AMS Text Mate -demo")
   shot_stage guide-list "meet Karin on Thursday at 14:00|1"
   shot_stage guide-answers "€79|0"
+  shot_stage guide-times "December 7, 9 a.m.–5 p.m. Pacific|0"
+  shot_stage guide-more $'Rent 8 500 kr\nPower 640 kr\nPhone 299 kr|0'
+  shot_stage check-zone "6 p.m. Pacific|0"
+  shot_stage check-offset "3 pm UTC+2|0"
+  shot_stage check-date "14 March 2027|0"
+  shot_stage check-percent "15% of 240|0"
+  shot_stage check-vat "1 250 kr|0"
+  shot_stage check-map "Drottninggatan 12, 602 24 Norrköping|0"
+  shot_stage check-parcel "1Z999AA10123456784|0"
+  shot_stage check-mail "Karin Berg <karin@example.se>|0"
+  shot_stage check-prose $'This is a paragraph that was copied from a PDF and\nbroke into short lines  with double spaces.|1'
   shot_stage check-sum "3*45+12|0"
   shot_stage check-convert "12 kg|0"
   shot_stage check-link "see xkcd.com/1234 and www.example.se|1"

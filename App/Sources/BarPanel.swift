@@ -13,6 +13,12 @@ struct BarLine: Identifiable {
     var answer: String?
     /// What a click puts on the clipboard, when it differs from what the line shows.
     var copyText: String?
+    /// A column answer (times, sums): each of its lines stays on one line and shrinks a little before it would wrap.
+    var tight = false
+    /// A quiet line under the answer that is not copied ("in 4 h 10 min").
+    var note: String?
+    /// What the button hands on, when it differs from the marked text (Calendar: the time in the Mac's own zone).
+    var sendText: String?
     /// A spelling suggestion: a click replaces the marked word with `word`.
     var isGuess = false
     var busy = false
@@ -139,6 +145,17 @@ struct BarList: View {
             .font(.system(size: 14, weight: .medium)).foregroundStyle(colour).frame(width: 22)
             if line.copied {
                 Text("Copied").font(.system(size: 14)).foregroundStyle(colour)
+            } else if let answer = line.answer, line.tight {
+                VStack(alignment: .leading, spacing: 1) {
+                    ForEach(Array(answer.components(separatedBy: "\n").enumerated()), id: \.offset) { _, part in
+                        Text(part).font(.system(size: 14, weight: .medium)).foregroundStyle(.primary)
+                            .lineLimit(1).minimumScaleFactor(0.75)
+                    }
+                    if let note = line.note {
+                        Text(note).font(.system(size: 12)).foregroundStyle(.secondary).lineLimit(1)
+                            .accessibilityIdentifier("bar.\(line.id).note")
+                    }
+                }
             } else if let answer = line.answer {
                 Text(answer).font(.system(size: 14, weight: .medium)).foregroundStyle(.primary)
                     .lineLimit(8).fixedSize(horizontal: false, vertical: true)

@@ -70,7 +70,8 @@ final class TranslateWayTests: XCTestCase {
 final class LetterKeyTests: XCTestCase {
     func testLettersAreUniqueAndOnlySix() {
         let letters = ButtonID.allCases.compactMap(\.letter)
-        XCTAssertEqual(letters.sorted(), ["C", "D", "L", "P", "T", "U", "W"])
+        XCTAssertEqual(letters.sorted(), ["C", "D", "L", "M", "N", "P", "R", "T", "U", "W"])
+        XCTAssertEqual(Set(letters).count, letters.count)
         XCTAssertEqual(ButtonID.paragon.letter, "P")
         XCTAssertNil(ButtonID.pastePlain.letter)
     }
@@ -82,7 +83,32 @@ final class LockedOrderTests: XCTestCase {
         XCTAssertTrue(s.orderLocked)
         s.order = s.order.reversed()
         s.off = [.currency]
-        XCTAssertEqual(s.shown.first, .worldClock)
+        XCTAssertEqual(s.shown.first, .newMail)
+    }
+}
+
+/// 0.2: which of the ten new buttons show for which marked text.
+final class NewButtonFitTests: XCTestCase {
+    private func fit(_ text: String, editable: Bool = false, speaking: Bool = false) -> Set<ButtonID> {
+        let c = Context(text: text, editable: editable, clipboardHasText: false, misspelled: false, pathExists: false, speaking: speaking)
+        return Set(Fit.buttons(for: c))
+    }
+    private let new: Set<ButtonID> = [.dateInfo, .addUp, .percent, .vat, .count, .tidy, .map, .parcel, .speak, .newMail]
+
+    func testEachNewButtonHasItsText() {
+        XCTAssertEqual(fit("14 March 2027").intersection(new), [.dateInfo])
+        XCTAssertEqual(fit("Rent 8 500\nPower 640\nPhone 299").intersection(new), [.addUp, .speak])
+        XCTAssertEqual(fit("15% of 240").intersection(new), [.percent])
+        XCTAssertEqual(fit("1 250 kr").intersection(new), [.vat])
+        XCTAssertEqual(fit("Drottninggatan 12, 602 24 Norrköping").intersection(new), [.map])
+        XCTAssertEqual(fit("Milk\nBread\nCoffee  beans").intersection(new), [.speak])   // a list: nothing to tidy, too short to count
+        XCTAssertEqual(fit("1Z999AA10123456784").intersection(new), [.parcel])
+        XCTAssertEqual(fit("karin@example.se").intersection(new), [.newMail])
+        XCTAssertEqual(fit("one two three four five").intersection(new), [.count, .speak])
+        XCTAssertEqual(fit("a line broken\nby a PDF copy").intersection(new), [.count, .tidy, .speak])
+        XCTAssertEqual(fit("hello").intersection(new), [])
+        XCTAssertTrue(fit("hello", speaking: true).contains(.speak))   // "Stop reading" shows for any marking
+        XCTAssertTrue(fit("6 p.m. Pacific").contains(.worldClock))
     }
 }
 

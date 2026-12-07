@@ -367,10 +367,16 @@ public enum WorldClock {
             let c = cities.first { TimeZone(identifier: $0.zone)?.identifier == z.identifier }
             // The hour as written (a from–to time: as worked out), so the first line repeats what was marked.
             let written = end == nil ? String(format: "%02d:%02d", p.hour ?? 0, p.minute) : span(z)
-            lines.insert((dated ? stamp(z) : "") + written + " " + (c?.name ?? p.label ?? (z.identifier == "UTC" ? "UTC" : z.abbreviation() ?? "UTC")), at: 0)
+            lines.insert((dated ? stamp(z) : "") + written + " " + (c?.name ?? p.label ?? (["UTC", "GMT"].contains(z.identifier) ? "UTC" : z.abbreviation() ?? "UTC")), at: 0)
         }
         if timeLeft, p.hour != nil { lines.append(left(from: now, to: moment)) }
         return lines.joined(separator: "\n")
+    }
+
+    /// "in 4 h 10 min" for a marked time; nil for a place alone or no time.
+    public static func timeLeft(_ text: String, now: Date = Date(), local: TimeZone = .current) -> String? {
+        guard let p = parse(text), p.hour != nil, let (moment, _, _) = moments(p, now: now, local: local) else { return nil }
+        return left(from: now, to: moment)
     }
 
     /// A marked time in another place, as words for a new calendar event in the Mac's own time:

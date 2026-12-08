@@ -253,3 +253,6 @@ Build 17. 26 buttons in all (before 16) and keys P C T D U L W M R N (before P C
   - `LineSum.answer`: at most 300 lines (a long column made every marking slow); its number pattern is built once.
   - Read aloud: a line shown as "Stop reading" only stops (`line.symbol == "stop.circle"`), also when the voice has just ended.
   - Known limits, not built: Add up also takes "Chapter 1 / Chapter 2" as numbers; any 18 digits (also with spaces) count as a PostNord number; a from–to time with the same start and end reads as 24 hours; with nothing marked there is no Stop for Read aloud (it ends by itself); DHL's link form was not tried (the site refused the test request).
+
+## Changes in 0.2.1 (8 December 2026)
+Build 18. The first line of How it works (id `guide-course`, guide colour) says "Course: learn it with a practice screen" and opens the course, https://claude.ai/artifact/EyZTGq9UgHwPJ7XdZYGHb4, in the browser. Nothing else changed.

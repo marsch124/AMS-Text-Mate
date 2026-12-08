@@ -157,6 +157,11 @@ enum GuideData {
 
     /// Newest first. A new version goes at the top.
     static let releases: [Release] = [
+        Release(version: "0.2.1", date: "8 December 2026", sections: [
+            ("How it works", [
+                "New: How it works starts with a line, \"Course: learn it with a practice screen\", that opens this app's course in the browser: a practice screen where you try every button without touching your own text.",
+            ]),
+        ]),
         Release(version: "0.2", date: "7 December 2026", sections: [
             ("Time zones", [
                 "Calendar in your own time: when the marked time names another place, such as \"December 7, 6 p.m. Pacific\", the purple line now reads \"Calendar · Tue 03:00\". A click starts a new event at that time in your Mac's own time. A from–to time gives \"03:00-04:00\". Before, Calendar got the marked words as they were, so the event landed at 18:00.",
@@ -394,6 +399,11 @@ struct HowItWorksView: View {
             VStack(alignment: .leading, spacing: 16) {
                 Label("How it works", systemImage: "questionmark.circle")
                     .font(.title3.bold()).foregroundStyle(GuideColour.guide)
+                Link(destination: URL(string: "https://claude.ai/artifact/EyZTGq9UgHwPJ7XdZYGHb4")!) {
+                    Text("Course: learn it with a practice screen").font(.callout.weight(.semibold))
+                        .foregroundStyle(GuideColour.guide)
+                }
+                .accessibilityIdentifier("guide-course")
                 ForEach(GuideData.parts) { part in
                     partView(part)
                 }

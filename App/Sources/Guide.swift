@@ -157,6 +157,11 @@ enum GuideData {
 
     /// Newest first. A new version goes at the top.
     static let releases: [Release] = [
+        Release(version: "0.2.2", date: "10 December 2026", sections: [
+            ("Fixed", [
+                "Text Mate now always stays away from AMS Hand Over. Before: after you drew a box or arrow there, Text Mate pressed \u{2318}C to look for marked text and then put the old clipboard back, so the picture without your new mark was pasted. Now a drag in Hand Over is left alone, whatever your Stay away list says.",
+            ]),
+        ]),
         Release(version: "0.2.1", date: "8 December 2026", sections: [
             ("How it works", [
                 "New: How it works starts with a line, \"Course: learn it with a practice screen\", that opens this app's course in the browser: a practice screen where you try every button without touching your own text.",

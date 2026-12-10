@@ -19,6 +19,7 @@ final class SettingsTests: XCTestCase {
         XCTAssertTrue(s.staysAway(bundleID: "com.example.other", name: "Autodesk Fusion 360"))
         XCTAssertFalse(s.staysAway(bundleID: "com.apple.Notes", name: "Notes"))
         XCTAssertFalse(s.staysAway(bundleID: nil, name: nil))
+        XCTAssertTrue(s.staysAway(bundleID: "com.schabbauer.AMSHandOverMac", name: "AMS Hand Over Mac"))   // always, even with an empty list
     }
 
     func testRates() {

@@ -79,8 +79,14 @@ public struct TextMateSettings: Codable, Equatable, Sendable {
         return i + 1
     }
 
+    /// Apps where a drag draws (not marks text): reading by ⌘C there makes the app copy and then
+    /// gets its clipboard swapped back (AMS Hand Over lost the box he had just drawn, 10 Dec 2026).
+    /// Always away, whatever the list in Settings says.
+    public static let alwaysAway: Set<String> = ["com.schabbauer.amshandovermac"]
+
     /// True when the list must not appear by itself in this app.
     public func staysAway(bundleID: String?, name: String?) -> Bool {
+        if let bundleID, Self.alwaysAway.contains(bundleID.lowercased()) { return true }
         let n = (name ?? "").lowercased()
         return stayAway.contains { a in
             if let bundleID, !a.id.isEmpty, a.id.caseInsensitiveCompare(bundleID) == .orderedSame { return true }

@@ -256,3 +256,6 @@ Build 17. 26 buttons in all (before 16) and keys P C T D U L W M R N (before P C
 
 ## Changes in 0.2.1 (8 December 2026)
 Build 18. The first line of How it works (id `guide-course`, guide colour) says "Course: learn it with a practice screen" and opens the course, https://claude.ai/artifact/EyZTGq9UgHwPJ7XdZYGHb4, in the browser. Nothing else changed.
+
+## Always away (0.2.2)
+- `TextMateSettings.alwaysAway` (bundle ids, lower case) is checked before the Stay away list: currently `com.schabbauer.amshandovermac`. Reason: a drag there draws; the ⌘C read made Hand Over copy and the restore swapped its marked picture back to the bare one (10 Dec 2026). Test: SettingsTests.

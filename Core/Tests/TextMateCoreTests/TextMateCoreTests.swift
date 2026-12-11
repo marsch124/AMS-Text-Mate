@@ -8,9 +8,9 @@ final class TextMateCoreTests: XCTestCase {
 
     func testFit() {
         XCTAssertEqual(Fit.buttons(for: ctx("  ")), [])
-        XCTAssertEqual(Fit.buttons(for: ctx("Karin")), [.uppercase, .lowercase, .search, .translate, .dictionary, .paragon, .calendar])
+        XCTAssertEqual(Fit.buttons(for: ctx("Karin")), [.uppercase, .lowercase, .search, .translate, .dictionary, .paragon, .calendar, .lexicon])
         XCTAssertEqual(Fit.buttons(for: ctx("hello", editable: true, clip: true, miss: true)),
-                       [.pastePlain, .uppercase, .spelling, .search, .translate, .dictionary, .paragon, .calendar])
+                       [.pastePlain, .uppercase, .spelling, .search, .translate, .dictionary, .paragon, .calendar, .lexicon])
         XCTAssertEqual(Fit.buttons(for: ctx("b\na", editable: true)).prefix(2), [.uppercase, .sortLines][...])
         XCTAssertTrue(Fit.buttons(for: ctx("ABC", editable: true)).contains(.lowercase))
         XCTAssertFalse(Fit.buttons(for: ctx("ABC", editable: true)).contains(.uppercase))
@@ -107,5 +107,17 @@ final class TextMateCoreTests: XCTestCase {
                        "amscalendarmenu://new?text=Lunch%0Awith%20Karin")
         XCTAssertEqual(Outgoing.search("a+b=c #1/2")?.absoluteString,
                        "https://www.google.com/search?q=a%2Bb%3Dc%20%231%2F2")
+    }
+
+    func testLexicon() {
+        XCTAssertTrue(Lexicon.fits(" \"Ada Lovelace\". "))
+        XCTAssertFalse(Lexicon.fits("one two three four five"))
+        XCTAssertFalse(Lexicon.fits("2026"))
+        XCTAssertEqual(Lexicon.summaryURL("Ada Lovelace", lang: "en")?.absoluteString,
+                       "https://en.wikipedia.org/api/rest_v1/page/summary/Ada_Lovelace?redirect=true")
+        let ok = #"{"type":"standard","title":"Ada Lovelace","extract":"English mathematician.","content_urls":{"desktop":{"page":"https://en.wikipedia.org/wiki/Ada_Lovelace"}}}"#
+        XCTAssertEqual(Lexicon.parse(Data(ok.utf8))?.text, "English mathematician.")
+        XCTAssertNil(Lexicon.parse(Data(#"{"type":"disambiguation","extract":"Mercury may refer to"}"#.utf8)))
+        XCTAssertTrue(Fit.buttons(for: Context(text: "Norrköping", editable: false, clipboardHasText: false, misspelled: false, pathExists: false), enabled: [.lexicon]) == [.lexicon])
     }
 }

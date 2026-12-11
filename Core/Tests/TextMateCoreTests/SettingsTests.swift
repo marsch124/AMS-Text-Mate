@@ -71,7 +71,7 @@ final class TranslateWayTests: XCTestCase {
 final class LetterKeyTests: XCTestCase {
     func testLettersAreUniqueAndOnlySix() {
         let letters = ButtonID.allCases.compactMap(\.letter)
-        XCTAssertEqual(letters.sorted(), ["C", "D", "L", "M", "N", "P", "R", "T", "U", "W"])
+        XCTAssertEqual(letters.sorted(), ["C", "D", "L", "M", "N", "P", "R", "T", "U", "W", "X"])
         XCTAssertEqual(Set(letters).count, letters.count)
         XCTAssertEqual(ButtonID.paragon.letter, "P")
         XCTAssertNil(ButtonID.pastePlain.letter)
@@ -84,7 +84,7 @@ final class LockedOrderTests: XCTestCase {
         XCTAssertTrue(s.orderLocked)
         s.order = s.order.reversed()
         s.off = [.currency]
-        XCTAssertEqual(s.shown.first, .newMail)
+        XCTAssertEqual(s.shown.first, .lexicon)
     }
 }
 

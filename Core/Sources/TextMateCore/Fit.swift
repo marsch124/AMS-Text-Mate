@@ -66,6 +66,7 @@ public enum Fit {
             case .parcel: return Parcel.find(text) != nil
             case .speak: return c.speaking || letterWords >= 3
             case .newMail: return MailAddress.find(text) != nil
+            case .lexicon: return Lexicon.fits(text)
             case .paragon, .calendar: return true
             }
         }

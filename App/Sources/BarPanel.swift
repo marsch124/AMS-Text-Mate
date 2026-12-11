@@ -157,8 +157,14 @@ struct BarList: View {
                     }
                 }
             } else if let answer = line.answer {
-                Text(answer).font(.system(size: 14, weight: .medium)).foregroundStyle(.primary)
-                    .lineLimit(8).fixedSize(horizontal: false, vertical: true)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(answer).font(.system(size: 14, weight: .medium)).foregroundStyle(.primary)
+                        .lineLimit(8).fixedSize(horizontal: false, vertical: true)
+                    if let note = line.note {
+                        Text(note).font(.system(size: 12)).foregroundStyle(.secondary).lineLimit(1)
+                            .accessibilityIdentifier("bar.\(line.id).note")
+                    }
+                }
             } else {
                 Text(line.word).font(.system(size: 14)).foregroundStyle(.primary).lineLimit(1)
             }

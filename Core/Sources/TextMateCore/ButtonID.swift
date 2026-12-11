@@ -14,6 +14,7 @@ public enum ButtonID: String, CaseIterable, Codable, Sendable {
     case tidy
     case map, parcel, speak
     case newMail
+    case lexicon
 
     public var word: String {
         switch self {
@@ -43,6 +44,7 @@ public enum ButtonID: String, CaseIterable, Codable, Sendable {
         case .parcel: return "Track parcel"
         case .speak: return "Read aloud"
         case .newMail: return "New mail"
+        case .lexicon: return "Lexicon"
         }
     }
 
@@ -74,13 +76,14 @@ public enum ButtonID: String, CaseIterable, Codable, Sendable {
         case .parcel: return "shippingbox"
         case .speak: return "speaker.wave.2"
         case .newMail: return "envelope"
+        case .lexicon: return "books.vertical"
         }
     }
 
     public var group: ButtonGroup {
         switch self {
         case .pastePlain, .uppercase, .lowercase, .sortLines, .spelling, .tidy: return .edit
-        case .search, .openLink, .translate, .dictionary, .revealInFinder, .map, .parcel, .speak: return .lookUp
+        case .search, .openLink, .translate, .dictionary, .lexicon, .revealInFinder, .map, .parcel, .speak: return .lookUp
         case .calculate, .convert, .currency, .worldClock, .dateInfo, .addUp, .percent, .vat, .count: return .workOut
         case .paragon, .calendar, .newMail: return .sendTo
         }
@@ -101,6 +104,7 @@ public extension ButtonID {
         case .map: return "M"
         case .speak: return "R"
         case .newMail: return "N"
+        case .lexicon: return "X"
         default: return nil
         }
     }

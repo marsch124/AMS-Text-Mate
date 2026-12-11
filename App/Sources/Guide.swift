@@ -83,8 +83,9 @@ enum GuideData {
             GuideLine("A small list of buttons appears just above the marked text."),
             GuideLine("One click on a line acts on the marked text."),
             GuideLine("Or press the letter or number on the right of a line: the line lights up and acts; Escape closes the list."),
-            GuideLine("A button keeps its key whatever else the list shows: P PARAGON, C Calendar, T Translate, D Dictionary, U UPPER, L lower, W Time zones, M Map, R Read aloud, N New mail; Search 3, Paste plain 8, Spelling 9."),
+            GuideLine("A button keeps its key whatever else the list shows: P PARAGON, C Calendar, T Translate, D Dictionary, U UPPER, L lower, W Time zones, M Map, R Read aloud, N New mail, X Lexicon; Search 3, Paste plain 8, Spelling 9."),
             GuideLine("The list shows only the buttons that fit the text."),
+            GuideLine("Lexicon (X) shows a short encyclopedia entry (Wikipedia) for a word or a name of up to four words; a click copies it."),
             GuideLine("It goes away when you click elsewhere, press a key, scroll or switch app."),
             GuideLine("Press ⌃ ⌥ T to bring the list for the marked text, also after marking with the keyboard."),
             GuideLine("With the keyboard: hold Shift, mark with the arrow keys, let go of Shift."),
@@ -118,7 +119,7 @@ enum GuideData {
             GuideLine("Settings › Buttons has all 26 buttons in four colours."),
             GuideLine("The switch beside a button shows it in the list or not."),
             GuideLine("The order is locked. Switch the lock off to drag the buttons into your order, then lock it again."),
-            GuideLine("Ten buttons have a letter key (P, C, T, D, U, L, W, M, R, N); the next ones keep a number key 1–9; the rest have none."),
+            GuideLine("Eleven buttons have a letter key (P, C, T, D, U, L, W, M, R, N, X); the next ones keep a number key 1–9; the rest have none."),
             GuideLine("New buttons start at the end of your order, in the second column."),
         ]),
         GuidePart(title: "Apps where it stays away", symbol: "nosign", colour: Palette.group(.lookUp), picture: "guide-apps", lines: [
@@ -157,6 +158,18 @@ enum GuideData {
 
     /// Newest first. A new version goes at the top.
     static let releases: [Release] = [
+        Release(version: "0.3", date: "11 December 2026", sections: [
+            ("New", [
+                "New button Lexicon (orange, key X): mark a word or a name of up to four words (\"Norrköping\", \"Ada Lovelace\") and press X or click Lexicon. The list shows a short encyclopedia entry from Wikipedia, cut at about 320 letters, with a grey line saying which Wikipedia and which article. A click copies the whole entry.",
+                "Swedish text asks Swedish Wikipedia first, everything else English Wikipedia first; when that has no article, the other one is asked.",
+                "When there is no single article (nothing found, or a page that lists several meanings), Wikipedia's search page opens in your browser instead.",
+                "It asks for at most 8 seconds and never leaves the list hanging. Only the marked words are sent to Wikipedia, nothing else.",
+                "Lexicon sits at the end of your button order; drag it higher in Settings › Buttons if you like (unlock the order first).",
+            ]),
+            ("Differs from Dictionary", [
+                "Dictionary (D) gives the meaning of a word from the Mac's own dictionaries; Lexicon (X) tells what a thing, place or person is, from the encyclopedia.",
+            ]),
+        ]),
         Release(version: "0.2.2", date: "10 December 2026", sections: [
             ("Fixed", [
                 "Text Mate now always stays away from AMS Hand Over. Before: after you drew a box or arrow there, Text Mate pressed \u{2318}C to look for marked text and then put the old clipboard back, so the picture without your new mark was pasted. Now a drag in Hand Over is left alone, whatever your Stay away list says.",

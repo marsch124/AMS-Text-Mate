@@ -201,6 +201,7 @@ final class BarController {
             var allowed = CharacterSet.alphanumerics; allowed.insert(charactersIn: "-._~")
             open(URL(string: "dict://" + (word.addingPercentEncoding(withAllowedCharacters: allowed) ?? "")))
             hide()
+        case .lexicon: lexicon(r.text)
         case .revealInFinder:
             let path = Paths.expanded(r.text, home: NSHomeDirectory())
             NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: path)])
@@ -222,6 +223,40 @@ final class BarController {
         }
     }
 
+
+    /// Lexicon: the encyclopedia's (Wikipedia's) short entry in the list; a click copies it.
+    /// Swedish-looking text asks Swedish Wikipedia first, everything else English first; then the other one.
+    /// No single article (none, or a "may refer to" page) → Wikipedia's search page opens. Never hangs: 8 s limit.
+    func lexicon(_ text: String) {
+        let recognizer = NLLanguageRecognizer()
+        recognizer.processString(text)
+        let swedish = recognizer.dominantLanguage == .swedish || text.contains { "åäöÅÄÖ".contains($0) }
+        let langs = swedish ? ["sv", "en"] : ["en", "sv"]
+        let shown = panel.model
+        shown.update("lexicon") { $0.busy = true; $0.word = "Looking up…" }
+        model.log("lexicon | asked | chars=\(text.count)")
+        Task { @MainActor [weak self] in
+            for lang in langs {
+                guard let url = Lexicon.summaryURL(text, lang: lang) else { continue }
+                var req = URLRequest(url: url, timeoutInterval: 4)
+                req.setValue("AMS Text Mate (Mac)", forHTTPHeaderField: "User-Agent")
+                guard let (data, resp) = try? await URLSession.shared.data(for: req),
+                      (resp as? HTTPURLResponse)?.statusCode == 200,
+                      let e = Lexicon.parse(data) else { continue }
+                let cut = e.text.count > 320 ? String(e.text.prefix(320)) + "…" : e.text
+                shown.update("lexicon") {
+                    $0.busy = false; $0.word = "Lexicon"; $0.answer = cut; $0.copyText = e.text
+                    $0.note = "Wikipedia (\(lang)) · \(e.title)"
+                }
+                self?.model.log("lexicon | entry shown | lang=\(lang)")
+                return
+            }
+            guard shown.lines.first(where: { $0.id == "lexicon" })?.busy == true else { return }
+            self?.model.log("lexicon | no single entry, opened Wikipedia search")
+            self?.open(Lexicon.searchURL(text, lang: langs[0]))
+            self?.hide()
+        }
+    }
 
     /// Translates in the list. `flipped` = the other way round (the swap button): Swedish ↔ English.
     func translate(_ text: String, flipped: Bool) {

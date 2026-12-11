@@ -33,7 +33,7 @@ public struct TextMateSettings: Codable, Equatable, Sendable {
     public static let freshOrder: [ButtonID] = [
         .uppercase, .lowercase, .search, .translate, .dictionary, .paragon, .calendar, .pastePlain, .spelling,
         .sortLines, .openLink, .revealInFinder, .calculate, .convert, .currency, .worldClock,
-        .dateInfo, .addUp, .percent, .vat, .count, .tidy, .map, .parcel, .speak, .newMail,
+        .dateInfo, .addUp, .percent, .vat, .count, .tidy, .map, .parcel, .speak, .newMail, .lexicon,
     ]
     public static let fresh = TextMateSettings(barOn: true, order: freshOrder, off: [], stayAway: freshAway, openAtLogin: true)
 

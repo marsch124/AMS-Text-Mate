@@ -64,6 +64,7 @@ Words used below: a "letter" is any letter; "one word" is text that, with spaces
 | Translate | the text has a letter | shows the translation in the list (English → Swedish, everything else → English; the app works out the language itself with the Mac's language recogniser, and for texts up to 25 letters with the Swedish and English spelling dictionaries; unknown language → "Language not recognised"; no answer after 8 s → "No translation"); a click copies it. Uses the Mac's own translation; the first time, the Mac may ask to download a language |
 | Dictionary | one word made only of letters, hyphens and apostrophes (with at least one letter) | opens the Mac's Dictionary on the word |
 | Reveal in Finder | the text looks like a path (5.5) and that file or folder exists | shows it in Finder |
+| Lexicon (X, 0.3) | 1–4 words with a letter, at most 60 characters (quotes and end marks trimmed) | shows Wikipedia's short entry in the list (see "Lexicon (0.3)") |
 
 ### Green — Work it out
 
@@ -259,3 +260,14 @@ Build 18. The first line of How it works (id `guide-course`, guide colour) says 
 
 ## Always away (0.2.2)
 - `TextMateSettings.alwaysAway` (bundle ids, lower case) is checked before the Stay away list: currently `com.schabbauer.amshandovermac`. Reason: a drag there draws; the ⌘C read made Hand Over copy and the restore swapped its marked picture back to the bare one (10 Dec 2026). Test: SettingsTests.
+
+## Lexicon (0.3, 11 December 2026)
+- Button `ButtonID.lexicon`, word "Lexicon", SF Symbol `books.vertical`, orange (look up), letter key X, added at the END of the order (new buttons always do; his order is kept).
+- Fits (`Lexicon.fits`): after trimming spaces, quotes and . , : ; ! ? at the edges — 1 to 4 words, at least one letter, at most 60 characters.
+- A click (or X) sets the line to "Looking up…" (busy), then asks Wikipedia's summary service `https://<lang>.wikipedia.org/api/rest_v1/page/summary/<Title_with_underscores>?redirect=true`, 4 s per try, User-Agent "AMS Text Mate (Mac)".
+- Language: the Mac's language recogniser says Swedish, or the text holds å ä ö → sv first, then en; else en first, then sv.
+- Answer (`Lexicon.parse`): the `extract`, shown up to 320 characters + "…"; grey note "Wikipedia (<lang>) · <article title>"; a click copies the whole extract. A `disambiguation` page or no extract counts as no answer.
+- No answer in either language → Wikipedia's search page (`/w/index.php?search=`) in the first language opens in the browser and the list closes.
+- Only the marked words go to Wikipedia. Diary lines: `lexicon | asked`, `entry shown | lang=`, `no single entry`.
+- Known limits: needs the internet; the article is the one Wikipedia picks for the exact words (capital letters at the start are added by Wikipedia; "paris" finds Paris); no picture.
+- Test: `testLexicon` (fits, URL, parse, disambiguation).

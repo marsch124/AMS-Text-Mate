@@ -271,3 +271,10 @@ Build 18. The first line of How it works (id `guide-course`, guide colour) says 
 - Only the marked words go to Wikipedia. Diary lines: `lexicon | asked`, `entry shown | lang=`, `no single entry`.
 - Known limits: needs the internet; the article is the one Wikipedia picks for the exact words (capital letters at the start are added by Wikipedia; "paris" finds Paris); no picture.
 - Test: `testLexicon` (fits, URL, parse, disambiguation).
+
+## Lexicon changes in 0.3.1 (11 December 2026)
+- A click on the Lexicon answer opens the article (`content_urls.desktop.page`; none → Wikipedia search) in the browser and closes the list (`BarLine.link`, checked before the copy rule). It no longer copies.
+- Grey note: "Click opens Wikipedia" (was "Wikipedia (<lang>) · <title>"). Non-tight answers show the note too.
+- Picture: `thumbnail.source` (`Lexicon.Entry.picture`) is fetched after the words are shown (4 s limit, none = no picture) and drawn 36 × 36 pt, fill, corner 5, left of the answer (`BarLine.picture`, id `bar.lexicon.picture`).
+- Diary: `entry shown | lang= | picture=true/false`.
+- Size: the Lexicon answer is 11 pt light (other answers 14 pt medium), at most 4 lines, cut at 200 characters + "…" (was 320).

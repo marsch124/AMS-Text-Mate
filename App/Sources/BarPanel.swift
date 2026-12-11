@@ -19,6 +19,10 @@ struct BarLine: Identifiable {
     var note: String?
     /// What the button hands on, when it differs from the marked text (Calendar: the time in the Mac's own zone).
     var sendText: String?
+    /// Lexicon: a click opens this page instead of copying the answer.
+    var link: URL?
+    /// Lexicon: the article's small picture, shown left of the answer.
+    var picture: NSImage?
     /// A spelling suggestion: a click replaces the marked word with `word`.
     var isGuess = false
     var busy = false
@@ -158,8 +162,17 @@ struct BarList: View {
                 }
             } else if let answer = line.answer {
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(answer).font(.system(size: 14, weight: .medium)).foregroundStyle(.primary)
-                        .lineLimit(8).fixedSize(horizontal: false, vertical: true)
+                    HStack(alignment: .top, spacing: 8) {
+                        if let picture = line.picture {
+                            Image(nsImage: picture).resizable().aspectRatio(contentMode: .fill)
+                                .frame(width: 36, height: 36).clipShape(RoundedRectangle(cornerRadius: 5))
+                                .accessibilityIdentifier("bar.\(line.id).picture")
+                        }
+                        // Lexicon reads like a small note: thin, smaller, at most 4 lines. Other answers stay as they were.
+                        let lexicon = line.button == .lexicon
+                        Text(answer).font(.system(size: lexicon ? 11 : 14, weight: lexicon ? .light : .medium)).foregroundStyle(.primary)
+                            .lineLimit(lexicon ? 4 : 8).fixedSize(horizontal: false, vertical: true)
+                    }
                     if let note = line.note {
                         Text(note).font(.system(size: 12)).foregroundStyle(.secondary).lineLimit(1)
                             .accessibilityIdentifier("bar.\(line.id).note")

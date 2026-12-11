@@ -166,6 +166,7 @@ final class BarController {
         model.log("act | \(line.isGuess ? "guess" : line.button.rawValue)")
         if line.isGuess { hide(); replace(with: line.word); return }
         if line.copied || line.busy { return }
+        if let link = line.link { open(link); hide(); return }   // Lexicon: the whole article in the browser
         if let answer = line.answer { copy(line.copyText ?? answer, line: line.id); return }
         switch line.button {
         case .pastePlain:
@@ -243,12 +244,20 @@ final class BarController {
                 guard let (data, resp) = try? await URLSession.shared.data(for: req),
                       (resp as? HTTPURLResponse)?.statusCode == 200,
                       let e = Lexicon.parse(data) else { continue }
-                let cut = e.text.count > 320 ? String(e.text.prefix(320)) + "…" : e.text
+                let cut = e.text.count > 200 ? String(e.text.prefix(200)) + "…" : e.text
                 shown.update("lexicon") {
                     $0.busy = false; $0.word = "Lexicon"; $0.answer = cut; $0.copyText = e.text
-                    $0.note = "Wikipedia (\(lang)) · \(e.title)"
+                    $0.link = e.page ?? Lexicon.searchURL(text, lang: lang)
+                    $0.note = "Click opens Wikipedia"
                 }
-                self?.model.log("lexicon | entry shown | lang=\(lang)")
+                self?.model.log("lexicon | entry shown | lang=\(lang) | picture=\(e.picture != nil)")
+                // The picture comes after the words, so the entry never waits for it; none in 4 s = none.
+                if let pic = e.picture {
+                    let req = URLRequest(url: pic, timeoutInterval: 4)
+                    if let (data, _) = try? await URLSession.shared.data(for: req), let img = NSImage(data: data) {
+                        shown.update("lexicon") { $0.picture = img }
+                    }
+                }
                 return
             }
             guard shown.lines.first(where: { $0.id == "lexicon" })?.busy == true else { return }

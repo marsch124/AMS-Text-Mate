@@ -85,7 +85,7 @@ enum GuideData {
             GuideLine("Or press the letter or number on the right of a line: the line lights up and acts; Escape closes the list."),
             GuideLine("A button keeps its key whatever else the list shows: P PARAGON, C Calendar, T Translate, D Dictionary, U UPPER, L lower, W Time zones, M Map, R Read aloud, N New mail, X Lexicon; Search 3, Paste plain 8, Spelling 9."),
             GuideLine("The list shows only the buttons that fit the text."),
-            GuideLine("Lexicon (X) shows a short encyclopedia entry (Wikipedia) for a word or a name of up to four words; a click copies it."),
+            GuideLine("Lexicon (X) shows a short encyclopedia entry (Wikipedia) with its picture for a word or a name of up to four words; a click opens the whole article."),
             GuideLine("It goes away when you click elsewhere, press a key, scroll or switch app."),
             GuideLine("Press ⌃ ⌥ T to bring the list for the marked text, also after marking with the keyboard."),
             GuideLine("With the keyboard: hold Shift, mark with the arrow keys, let go of Shift."),
@@ -158,6 +158,16 @@ enum GuideData {
 
     /// Newest first. A new version goes at the top.
     static let releases: [Release] = [
+        Release(version: "0.3.1", date: "11 December 2026", sections: [
+            ("Changed", [
+                "Lexicon: a click on the entry now opens the whole Wikipedia article in your browser. Before, a click copied the entry.",
+                "The grey line under the entry now says what a click does: \"Click opens Wikipedia\". Before, it named the article.",
+            ]),
+            ("New", [
+                "Lexicon is much smaller: thin letters at 11 points (was bold at 14), at most 4 lines and about 200 letters (was 8 lines and 320).",
+                "Lexicon shows the article's small picture (36 points, rounded corners) left of the entry, when the article has one. The words come first; the picture follows a moment later, or not at all if it takes longer than 4 seconds.",
+            ]),
+        ]),
         Release(version: "0.3", date: "11 December 2026", sections: [
             ("New", [
                 "New button Lexicon (orange, key X): mark a word or a name of up to four words (\"Norrköping\", \"Ada Lovelace\") and press X or click Lexicon. The list shows a short encyclopedia entry from Wikipedia, cut at about 320 letters, with a grey line saying which Wikipedia and which article. A click copies the whole entry.",

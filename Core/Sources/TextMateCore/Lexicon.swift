@@ -33,6 +33,8 @@ public enum Lexicon {
         public let title: String
         public let text: String
         public let page: URL?
+        /// The article's small picture (Wikipedia's thumbnail), when it has one.
+        public let picture: URL?
     }
 
     /// Reads a summary answer. Nil for a "may refer to" page (disambiguation) or no text.
@@ -43,6 +45,7 @@ public enum Lexicon {
         else { return nil }
         let title = (o["title"] as? String) ?? ""
         let page = ((o["content_urls"] as? [String: Any])?["desktop"] as? [String: Any])?["page"] as? String
-        return Entry(title: title, text: text, page: page.flatMap(URL.init(string:)))
+        let picture = (o["thumbnail"] as? [String: Any])?["source"] as? String
+        return Entry(title: title, text: text, page: page.flatMap(URL.init(string:)), picture: picture.flatMap(URL.init(string:)))
     }
 }

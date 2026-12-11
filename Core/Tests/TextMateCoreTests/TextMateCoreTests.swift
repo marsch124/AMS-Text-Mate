@@ -117,6 +117,10 @@ final class TextMateCoreTests: XCTestCase {
                        "https://en.wikipedia.org/api/rest_v1/page/summary/Ada_Lovelace?redirect=true")
         let ok = #"{"type":"standard","title":"Ada Lovelace","extract":"English mathematician.","content_urls":{"desktop":{"page":"https://en.wikipedia.org/wiki/Ada_Lovelace"}}}"#
         XCTAssertEqual(Lexicon.parse(Data(ok.utf8))?.text, "English mathematician.")
+        XCTAssertEqual(Lexicon.parse(Data(ok.utf8))?.page?.absoluteString, "https://en.wikipedia.org/wiki/Ada_Lovelace")
+        XCTAssertNil(Lexicon.parse(Data(ok.utf8))?.picture)
+        let pic = #"{"type":"standard","title":"Ada","extract":"x","thumbnail":{"source":"https://upload.wikimedia.org/a.jpg"}}"#
+        XCTAssertEqual(Lexicon.parse(Data(pic.utf8))?.picture?.absoluteString, "https://upload.wikimedia.org/a.jpg")
         XCTAssertNil(Lexicon.parse(Data(#"{"type":"disambiguation","extract":"Mercury may refer to"}"#.utf8)))
         XCTAssertTrue(Fit.buttons(for: Context(text: "Norrköping", editable: false, clipboardHasText: false, misspelled: false, pathExists: false), enabled: [.lexicon]) == [.lexicon])
     }

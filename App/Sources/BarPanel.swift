@@ -19,8 +19,6 @@ struct BarLine: Identifiable {
     var note: String?
     /// What the button hands on, when it differs from the marked text (Calendar: the time in the Mac's own zone).
     var sendText: String?
-    /// Lexicon: a click opens this page instead of copying the answer.
-    var link: URL?
     /// Lexicon: the article's small picture, shown left of the answer.
     var picture: NSImage?
     /// A spelling suggestion: a click replaces the marked word with `word`.

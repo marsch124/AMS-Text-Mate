@@ -63,6 +63,7 @@
 		D08B4A7284D876E438FFB678 /* guide-apps-day.png in Resources */ = {isa = PBXBuildFile; fileRef = 060F681E8ABD2DCD9CF71956 /* guide-apps-day.png */; };
 		DA9D96A6210C0986DB24CE75 /* check-translate-night.png in Resources */ = {isa = PBXBuildFile; fileRef = FC31DE6271DC96D7A68905BF /* check-translate-night.png */; };
 		E1181604782CEC14893027BC /* Palette.swift in Sources */ = {isa = PBXBuildFile; fileRef = B426C8B5FD7185C241F0440E /* Palette.swift */; };
+		E8CE2A5F39500924E5B3780F /* LexiconWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E31F4E2354DF37AF8D5BCBD /* LexiconWindow.swift */; };
 		EB31A09B69E0C1060A5371AA /* check-guide-night.png in Resources */ = {isa = PBXBuildFile; fileRef = A29E0CDFA26F21A4EA083FB8 /* check-guide-night.png */; };
 		EE0F7C0BF7A9934C6350CBAD /* MouseWatcher.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D6D2BA3E8FC51E872690DB4 /* MouseWatcher.swift */; };
 		EE31DCE7F76F4BD3B10BCCAA /* check-sum-day.png in Resources */ = {isa = PBXBuildFile; fileRef = D9DBCD523D558D62A0415315 /* check-sum-day.png */; };
@@ -112,6 +113,7 @@
 		82E81377B55C42FF55999D7E /* guide-list-day.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "guide-list-day.png"; sourceTree = "<group>"; };
 		836D0A00BCAEF906F775FEFE /* guide-times-night.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "guide-times-night.png"; sourceTree = "<group>"; };
 		8E2CA5EF03FB33315EC73D63 /* check-news-night.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "check-news-night.png"; sourceTree = "<group>"; };
+		8E31F4E2354DF37AF8D5BCBD /* LexiconWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LexiconWindow.swift; sourceTree = "<group>"; };
 		928632561F138090BE3E59F9 /* check-parcel-day.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "check-parcel-day.png"; sourceTree = "<group>"; };
 		97984087377E900255EF7A74 /* guide-general-night.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "guide-general-night.png"; sourceTree = "<group>"; };
 		A29E0CDFA26F21A4EA083FB8 /* check-guide-night.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "check-guide-night.png"; sourceTree = "<group>"; };
@@ -161,6 +163,7 @@
 				ACE76A8790083C5AEBFE5B54 /* Guide.swift */,
 				135E3AC02320505D9F8C754B /* HotKey.swift */,
 				C4EC4AA0F1E31BBD122B73E7 /* Keeper.swift */,
+				8E31F4E2354DF37AF8D5BCBD /* LexiconWindow.swift */,
 				0D6D2BA3E8FC51E872690DB4 /* MouseWatcher.swift */,
 				B426C8B5FD7185C241F0440E /* Palette.swift */,
 				C3E637ADE58E2B3AE42AFD5E /* SelectionReader.swift */,
@@ -401,6 +404,7 @@
 				B40B88AEFE60D7A241ABE1A8 /* Guide.swift in Sources */,
 				58C4A0DD2469910570AC50E9 /* HotKey.swift in Sources */,
 				AC01EC4E0482AF029210DA62 /* Keeper.swift in Sources */,
+				E8CE2A5F39500924E5B3780F /* LexiconWindow.swift in Sources */,
 				EE0F7C0BF7A9934C6350CBAD /* MouseWatcher.swift in Sources */,
 				E1181604782CEC14893027BC /* Palette.swift in Sources */,
 				C357190C07968322C6F0C44E /* SelectionReader.swift in Sources */,
@@ -482,7 +486,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Manual;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 21;
+				CURRENT_PROJECT_VERSION = 22;
 				DEVELOPMENT_TEAM = D24ENP83QQ;
 				ENABLE_HARDENED_RUNTIME = NO;
 				INFOPLIST_FILE = App/Config/Info.plist;
@@ -490,7 +494,7 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MARKETING_VERSION = 0.3.1;
+				MARKETING_VERSION = 0.3.2;
 				PRODUCT_BUNDLE_IDENTIFIER = com.schabbauer.AMSTextMate;
 				PRODUCT_NAME = "AMS Text Mate";
 				SDKROOT = macosx;
@@ -505,7 +509,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Manual;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 21;
+				CURRENT_PROJECT_VERSION = 22;
 				DEVELOPMENT_TEAM = D24ENP83QQ;
 				ENABLE_HARDENED_RUNTIME = NO;
 				INFOPLIST_FILE = App/Config/Info.plist;
@@ -513,7 +517,7 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MARKETING_VERSION = 0.3.1;
+				MARKETING_VERSION = 0.3.2;
 				PRODUCT_BUNDLE_IDENTIFIER = com.schabbauer.AMSTextMate;
 				PRODUCT_NAME = "AMS Text Mate";
 				SDKROOT = macosx;

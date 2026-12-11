@@ -278,3 +278,12 @@ Build 18. The first line of How it works (id `guide-course`, guide colour) says 
 - Picture: `thumbnail.source` (`Lexicon.Entry.picture`) is fetched after the words are shown (4 s limit, none = no picture) and drawn 36 × 36 pt, fill, corner 5, left of the answer (`BarLine.picture`, id `bar.lexicon.picture`).
 - Diary: `entry shown | lang= | picture=true/false`.
 - Size: the Lexicon answer is 11 pt light (other answers 14 pt medium), at most 4 lines, cut at 200 characters + "…" (was 320).
+
+## Lexicon in Text Mate only (0.3.2, 11 December 2026)
+- His report: "pets" (and another 7-letter word) opened the browser (diary: "no single entry, opened Wikipedia search"). Rule now: Lexicon never opens the browser by itself.
+- Lookup order (all read by the app, 4 s per ask, 10 s in all): summary of the exact words in the first language, then the second; then Wikipedia's search API (`list=search`, `srlimit=3`, articles only) in the first language, then the second — each title's summary in turn, the first that is not a "may refer to" page wins. Nothing → the line says "Not in the lexicon" (busy off), list stays open.
+- Grey note: "Click opens the article". "Open in browser" takes no keyboard focus.
+- A click on the entry (or X again) closes the list and opens `LexiconWindow` (one window, reused; 520 × 600, resizable, min 380 × 320; title "Lexicon · <article>"): header picture 48 pt (or the books sign in orange) + title (title3 semibold, orange) + "Wikipedia (<lang>)"; the short entry at once, then the whole article (`prop=extracts&explaintext=1`, 6 s) split by `Lexicon.blocks` into headings (orange headline; empty sections dropped) and paragraphs (body, light). Text can be marked. Bottom: "Open in browser" link (small, only by choice), Copy (whole article; tick + "Copied"), Done (orange, full colour; Escape).
+- No whole article in 6 s → the short entry stays and a grey line says "Only the short entry could be loaded."
+- Diary: `entry shown | lang= | exact/search | picture=`, `nothing found`, `window opened`, `whole article shown | blocks=`, `whole article did not come`.
+- Ids: `lexicon.article`, `lexicon.copy`, `lexicon.done`. Test: `testLexicon` (search, article, blocks).

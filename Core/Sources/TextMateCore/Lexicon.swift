@@ -48,4 +48,56 @@ public enum Lexicon {
         let picture = (o["thumbnail"] as? [String: Any])?["source"] as? String
         return Entry(title: title, text: text, page: page.flatMap(URL.init(string:)), picture: picture.flatMap(URL.init(string:)))
     }
+
+    private static let queryAllowed = CharacterSet(charactersIn: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~")
+
+    /// Wikipedia's own search, read by the app (never the browser): the best article titles for the words.
+    public static func searchAPIURL(_ s: String, lang: String) -> URL? {
+        guard let enc = term(s).addingPercentEncoding(withAllowedCharacters: queryAllowed) else { return nil }
+        return URL(string: "https://\(lang).wikipedia.org/w/api.php?action=query&list=search&srsearch=\(enc)&srlimit=3&srnamespace=0&format=json&formatversion=2")
+    }
+
+    /// The titles from a search answer, best first.
+    public static func parseSearch(_ data: Data) -> [String] {
+        guard let o = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let hits = (o["query"] as? [String: Any])?["search"] as? [[String: Any]] else { return [] }
+        return hits.compactMap { $0["title"] as? String }
+    }
+
+    /// The whole article as plain text (for the Lexicon window).
+    public static func articleAPIURL(title: String, lang: String) -> URL? {
+        guard let enc = title.addingPercentEncoding(withAllowedCharacters: queryAllowed) else { return nil }
+        return URL(string: "https://\(lang).wikipedia.org/w/api.php?action=query&prop=extracts&explaintext=1&redirects=1&titles=\(enc)&format=json&formatversion=2")
+    }
+
+    public static func parseArticle(_ data: Data) -> String? {
+        guard let o = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let pages = (o["query"] as? [String: Any])?["pages"] as? [[String: Any]],
+              let text = (pages.first?["extract"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines),
+              !text.isEmpty else { return nil }
+        return text
+    }
+
+    /// One block of an article: a heading ("== History ==") or a paragraph. Empty sections are left out.
+    public struct Block: Equatable, Sendable {
+        public let heading: Bool
+        public let text: String
+    }
+
+    public static func blocks(_ article: String) -> [Block] {
+        var out: [Block] = []
+        for raw in article.components(separatedBy: "\n") {
+            let line = raw.trimmingCharacters(in: .whitespaces)
+            if line.isEmpty { continue }
+            if line.hasPrefix("=="), line.hasSuffix("==") {
+                let name = line.trimmingCharacters(in: CharacterSet(charactersIn: "= "))
+                if let last = out.last, last.heading { out.removeLast() }   // a heading with nothing under it
+                if !name.isEmpty { out.append(Block(heading: true, text: name)) }
+            } else {
+                out.append(Block(heading: false, text: line))
+            }
+        }
+        if let last = out.last, last.heading { out.removeLast() }
+        return out
+    }
 }

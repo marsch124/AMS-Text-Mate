@@ -166,7 +166,9 @@ final class BarController {
         model.log("act | \(line.isGuess ? "guess" : line.button.rawValue)")
         if line.isGuess { hide(); replace(with: line.word); return }
         if line.copied || line.busy { return }
-        if let link = line.link { open(link); hide(); return }   // Lexicon: the whole article in the browser
+        if line.button == .lexicon, line.answer != nil, let shown = lexiconShown {   // Lexicon: the whole article in Text Mate's own window
+            hide(); let log = model.log; MainActor.assumeIsolated { LexiconWindow.show(entry: shown.entry, lang: shown.lang, picture: shown.picture, log: log) }; return
+        }
         if let answer = line.answer { copy(line.copyText ?? answer, line: line.id); return }
         switch line.button {
         case .pastePlain:
@@ -225,45 +227,64 @@ final class BarController {
     }
 
 
-    /// Lexicon: the encyclopedia's (Wikipedia's) short entry in the list; a click copies it.
-    /// Swedish-looking text asks Swedish Wikipedia first, everything else English first; then the other one.
-    /// No single article (none, or a "may refer to" page) → Wikipedia's search page opens. Never hangs: 8 s limit.
+    /// The entry the Lexicon line shows now: a click opens it in Text Mate's own Lexicon window.
+    private var lexiconShown: (entry: Lexicon.Entry, lang: String, picture: NSImage?)?
+
+    /// Lexicon: the encyclopedia's (Wikipedia's) short entry in the list. Everything stays in Text Mate — never the browser.
+    /// Swedish-looking text asks Swedish Wikipedia first, everything else English first. First the exact words; then
+    /// Wikipedia's own search (read by the app) for the best article ("pets" → Pet). Nothing → "Not in the lexicon".
+    /// Never hangs: each ask 4 s, all together at most 10 s.
     func lexicon(_ text: String) {
         let recognizer = NLLanguageRecognizer()
         recognizer.processString(text)
         let swedish = recognizer.dominantLanguage == .swedish || text.contains { "åäöÅÄÖ".contains($0) }
         let langs = swedish ? ["sv", "en"] : ["en", "sv"]
         let shown = panel.model
+        lexiconShown = nil
         shown.update("lexicon") { $0.busy = true; $0.word = "Looking up…" }
         model.log("lexicon | asked | chars=\(text.count)")
+        let end = Date().addingTimeInterval(10)
+        func get(_ url: URL?) async -> Data? {
+            guard let url, Date() < end else { return nil }
+            var req = URLRequest(url: url, timeoutInterval: 4)
+            req.setValue("AMS Text Mate (Mac)", forHTTPHeaderField: "User-Agent")
+            guard let (data, resp) = try? await URLSession.shared.data(for: req),
+                  (resp as? HTTPURLResponse)?.statusCode == 200 else { return nil }
+            return data
+        }
         Task { @MainActor [weak self] in
-            for lang in langs {
-                guard let url = Lexicon.summaryURL(text, lang: lang) else { continue }
-                var req = URLRequest(url: url, timeoutInterval: 4)
-                req.setValue("AMS Text Mate (Mac)", forHTTPHeaderField: "User-Agent")
-                guard let (data, resp) = try? await URLSession.shared.data(for: req),
-                      (resp as? HTTPURLResponse)?.statusCode == 200,
-                      let e = Lexicon.parse(data) else { continue }
-                let cut = e.text.count > 200 ? String(e.text.prefix(200)) + "…" : e.text
-                shown.update("lexicon") {
-                    $0.busy = false; $0.word = "Lexicon"; $0.answer = cut; $0.copyText = e.text
-                    $0.link = e.page ?? Lexicon.searchURL(text, lang: lang)
-                    $0.note = "Click opens Wikipedia"
+            var found: (Lexicon.Entry, String)?
+            var how = "exact"
+            for lang in langs where found == nil {
+                if let d = await get(Lexicon.summaryURL(text, lang: lang)), let e = Lexicon.parse(d) { found = (e, lang) }
+            }
+            for lang in langs where found == nil {
+                guard let d = await get(Lexicon.searchAPIURL(text, lang: lang)) else { continue }
+                for title in Lexicon.parseSearch(d) where found == nil {
+                    if let d2 = await get(Lexicon.summaryURL(title, lang: lang)), let e = Lexicon.parse(d2) { found = (e, lang); how = "search" }
                 }
-                self?.model.log("lexicon | entry shown | lang=\(lang) | picture=\(e.picture != nil)")
-                // The picture comes after the words, so the entry never waits for it; none in 4 s = none.
-                if let pic = e.picture {
-                    let req = URLRequest(url: pic, timeoutInterval: 4)
-                    if let (data, _) = try? await URLSession.shared.data(for: req), let img = NSImage(data: data) {
-                        shown.update("lexicon") { $0.picture = img }
-                    }
-                }
-                return
             }
             guard shown.lines.first(where: { $0.id == "lexicon" })?.busy == true else { return }
-            self?.model.log("lexicon | no single entry, opened Wikipedia search")
-            self?.open(Lexicon.searchURL(text, lang: langs[0]))
-            self?.hide()
+            guard let (e, lang) = found else {
+                shown.update("lexicon") { $0.busy = false; $0.word = "Not in the lexicon" }
+                self?.model.log("lexicon | nothing found")
+                return
+            }
+            self?.lexiconShown = (e, lang, nil)
+            let cut = e.text.count > 200 ? String(e.text.prefix(200)) + "…" : e.text
+            shown.update("lexicon") {
+                $0.busy = false; $0.word = "Lexicon"; $0.answer = cut; $0.copyText = e.text
+                $0.note = "Click opens the article"
+            }
+            self?.model.log("lexicon | entry shown | lang=\(lang) | \(how) | picture=\(e.picture != nil)")
+            // The picture comes after the words, so the entry never waits for it; none in 4 s = none.
+            if let pic = e.picture {
+                let req = URLRequest(url: pic, timeoutInterval: 4)
+                if let (data, _) = try? await URLSession.shared.data(for: req), let img = NSImage(data: data) {
+                    shown.update("lexicon") { $0.picture = img }
+                    if self?.lexiconShown?.entry == e { self?.lexiconShown?.picture = img }
+                }
+            }
         }
     }
 

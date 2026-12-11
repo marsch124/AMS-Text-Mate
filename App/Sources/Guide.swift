@@ -85,7 +85,7 @@ enum GuideData {
             GuideLine("Or press the letter or number on the right of a line: the line lights up and acts; Escape closes the list."),
             GuideLine("A button keeps its key whatever else the list shows: P PARAGON, C Calendar, T Translate, D Dictionary, U UPPER, L lower, W Time zones, M Map, R Read aloud, N New mail, X Lexicon; Search 3, Paste plain 8, Spelling 9."),
             GuideLine("The list shows only the buttons that fit the text."),
-            GuideLine("Lexicon (X) shows a short encyclopedia entry (Wikipedia) with its picture for a word or a name of up to four words; a click opens the whole article."),
+            GuideLine("Lexicon (X) shows a short encyclopedia entry (Wikipedia) with its picture for a word or a name of up to four words; a click opens the whole article in Text Mate's own window (Escape closes it)."),
             GuideLine("It goes away when you click elsewhere, press a key, scroll or switch app."),
             GuideLine("Press ⌃ ⌥ T to bring the list for the marked text, also after marking with the keyboard."),
             GuideLine("With the keyboard: hold Shift, mark with the arrow keys, let go of Shift."),
@@ -158,6 +158,19 @@ enum GuideData {
 
     /// Newest first. A new version goes at the top.
     static let releases: [Release] = [
+        Release(version: "0.3.2", date: "11 December 2026", sections: [
+            ("Changed", [
+                "Lexicon stays inside Text Mate. Before: when the exact words had no article (\"pets\"), your browser opened Wikipedia's search page. Now Text Mate asks Wikipedia's search itself and shows the best article in the list (\"pets\" → Pet). When there is really nothing, the line says \"Not in the lexicon\"; the browser never opens.",
+                "A click on the entry now opens the whole article in Text Mate's own Lexicon window. Before, it opened the article in your browser.",
+                "The grey line under the entry says \"Click opens the article\" (was \"Click opens Wikipedia\").",
+                "The lookup now takes at most 10 seconds in all (was up to 8 in two tries, then the browser).",
+            ]),
+            ("New", [
+                "The Lexicon window: the article's picture and title at the top, the short entry at once, then the whole article with its section headings in orange, in thin letters. You can mark and copy any part of it.",
+                "Copy puts the whole article on the clipboard. Done (or Escape) closes the window. A small \"Open in browser\" link at the bottom left is there only if you want it.",
+                "If the whole article does not come within 6 seconds, the short entry stays and the window says \"Only the short entry could be loaded\".",
+            ]),
+        ]),
         Release(version: "0.3.1", date: "11 December 2026", sections: [
             ("Changed", [
                 "Lexicon: a click on the entry now opens the whole Wikipedia article in your browser. Before, a click copied the entry.",

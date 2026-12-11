@@ -122,6 +122,11 @@ final class TextMateCoreTests: XCTestCase {
         let pic = #"{"type":"standard","title":"Ada","extract":"x","thumbnail":{"source":"https://upload.wikimedia.org/a.jpg"}}"#
         XCTAssertEqual(Lexicon.parse(Data(pic.utf8))?.picture?.absoluteString, "https://upload.wikimedia.org/a.jpg")
         XCTAssertNil(Lexicon.parse(Data(#"{"type":"disambiguation","extract":"Mercury may refer to"}"#.utf8)))
+        XCTAssertEqual(Lexicon.parseSearch(Data(#"{"query":{"search":[{"title":"Pet"},{"title":"Pets (film)"}]}}"#.utf8)), ["Pet", "Pets (film)"])
+        XCTAssertEqual(Lexicon.parseArticle(Data(#"{"query":{"pages":[{"title":"Pet","extract":"A pet is an animal."}]}}"#.utf8)), "A pet is an animal.")
+        XCTAssertEqual(Lexicon.blocks("Intro.\n\n== History ==\nOld.\n== Empty ==\n=== Also empty ===\n== See also =="),
+                       [.init(heading: false, text: "Intro."), .init(heading: true, text: "History"), .init(heading: false, text: "Old.")])
+        XCTAssertTrue(Lexicon.searchAPIURL("pets", lang: "en")!.absoluteString.contains("srsearch=pets"))
         XCTAssertTrue(Fit.buttons(for: Context(text: "Norrköping", editable: false, clipboardHasText: false, misspelled: false, pathExists: false), enabled: [.lexicon]) == [.lexicon])
     }
 }

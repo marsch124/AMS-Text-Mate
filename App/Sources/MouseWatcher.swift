@@ -1,4 +1,5 @@
 import AppKit
+import TextMateCore
 
 /// How text was marked with the mouse.
 enum MarkGesture: String {
@@ -14,8 +15,8 @@ final class MouseWatcher {
 
     /// Text was probably marked with the keyboard: Shift was let go after Shift + arrow keys.
     var onKeyMark: (() -> Void)?
-    /// True while the list holds the number keys.
-    var keysTaken: (UInt16) -> Bool = { _ in false }
+    /// What this key is to the list while it shows (a letter, a number, Escape), or nil.
+    var keysTaken: (UInt16) -> ListKeys.Kind? = { _ in nil }
 
     private var monitors: [Any] = []
     private var shiftMarking = false
@@ -39,8 +40,13 @@ final class MouseWatcher {
 
     private func key(_ e: NSEvent) {
         if e.type == .keyDown {
-            // 1–9 and Escape while the list is up belong to the list (they pick a line or close it).
-            if keysTaken(e.keyCode) && e.modifierFlags.intersection([.command, .control, .option]).isEmpty { return }
+            // Option + a line's letter, Control + Option + its number, or Escape, while the list is up belong
+            // to the list (they pick a line or close it). A plain letter or number is typing: it closes the
+            // list like any other key.
+            let held = e.modifierFlags
+            if ListKeys.belongsToList(keysTaken(e.keyCode),
+                                      option: held.contains(.option), command: held.contains(.command),
+                                      control: held.contains(.control), shift: held.contains(.shift)) { return }
             onDismiss?("key", e.timestamp)
             if e.modifierFlags.contains(.shift) && Self.moveKeys.contains(e.keyCode) { shiftMarking = true }
             else if !e.modifierFlags.contains(.shift) { shiftMarking = false }

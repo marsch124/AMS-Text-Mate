@@ -38,8 +38,8 @@ final class BarController {
         }
     }
 
-    /// True when the list holds this key right now (a number it shows, or Escape).
-    func takes(_ code: UInt16) -> Bool { panel.isVisible && numbers.taken.contains(code) }
+    /// What this key is to the list right now (a letter or number it shows, or Escape); nil when the list does not hold it.
+    func takes(_ code: UInt16) -> ListKeys.Kind? { panel.isVisible ? numbers.taken[code] : nil }
 
     /// Number key `n` picks the line that shows `n`, as a click would; the line lights up for a moment first.
     func pick(number n: Int) {
@@ -56,8 +56,9 @@ final class BarController {
         model.log("key | \(log)")
         shown.flash = line.id
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { [weak self] in
-            guard let self, self.panel.model === shown else { return }
             shown.flash = nil
+            // Typing during the flash closed the list: then the line does nothing.
+            guard let self, self.panel.model === shown, self.panel.isVisible else { return }
             self.act(line)
         }
     }

@@ -1,5 +1,6 @@
 import AppKit
 import Carbon.HIToolbox
+import TextMateCore
 
 /// Reads which of our keys was pressed from a Carbon hot-key event.
 private func hotKeyID(_ event: EventRef?) -> EventHotKeyID? {
@@ -41,8 +42,9 @@ final class HotKey {
     }
 }
 
-/// The keys 1–9 (and Escape) while the list is showing: they pick a line (or close the list) and never reach
-/// the app in front, so the marked text is not typed over. Taken only while the list is up.
+/// The keys while the list is showing: Option + a line's letter or Control + Option + its number picks that
+/// line, Escape closes the list (`ListKeys`, Core). These never reach the app in front. A plain letter or
+/// number is NOT taken (0.3.3): it is ordinary typing and replaces the marked text. Taken only while the list is up.
 final class NumberKeys {
     /// Key codes of 1…9 on the main keys and on the number pad.
     static let digitCodes: [UInt16] = [kVK_ANSI_1, kVK_ANSI_2, kVK_ANSI_3, kVK_ANSI_4, kVK_ANSI_5,
@@ -69,8 +71,8 @@ final class NumberKeys {
     private var refs: [EventHotKeyRef] = []
     private var handler: EventHandlerRef?
     private(set) var active = false
-    /// The key codes held right now.
-    private(set) var taken: Set<UInt16> = []
+    /// The key codes held right now, and what each is.
+    private(set) var taken: [UInt16: ListKeys.Kind] = [:]
 
     init() {
         var spec = EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyPressed))
@@ -91,30 +93,31 @@ final class NumberKeys {
         }, 1, &spec, me, &handler)
     }
 
-    /// Takes the number keys the list shows (1–9) and Escape.
+    /// Takes Option + the letters and Control + Option + the numbers the list shows, and plain Escape.
     func take(numbers: [Int], letters: [String] = []) {
         release()
-        var pairs: [(UInt16, UInt32)] = [(Self.escape, 100)]
+        hold(Self.escape, .escape, held: 0, number: 100)
         for n in Set(numbers) where (1...9).contains(n) {
-            pairs.append((Self.digitCodes[n - 1], UInt32(100 + n)))
-            pairs.append((Self.padCodes[n - 1], UInt32(100 + n)))
+            hold(Self.digitCodes[n - 1], .number, held: UInt32(controlKey | optionKey), number: UInt32(100 + n))
+            hold(Self.padCodes[n - 1], .number, held: UInt32(controlKey | optionKey), number: UInt32(100 + n))
         }
         for l in Set(letters) {
             guard let ch = l.uppercased().first, let code = Self.letterCodes[ch], let at = Self.letterOrder.firstIndex(of: ch) else { continue }
-            pairs.append((code, UInt32(200 + at)))
-        }
-        for (code, number) in pairs {
-            var ref: EventHotKeyRef?
-            let id = EventHotKeyID(signature: HotKey.signature, id: number)
-            if RegisterEventHotKey(UInt32(code), 0, id, GetApplicationEventTarget(), 0, &ref) == noErr, let ref { refs.append(ref); taken.insert(code) }
+            hold(code, .letter, held: UInt32(optionKey), number: UInt32(200 + at))
         }
         active = true
+    }
+
+    private func hold(_ code: UInt16, _ kind: ListKeys.Kind, held: UInt32, number: UInt32) {
+        var ref: EventHotKeyRef?
+        let id = EventHotKeyID(signature: HotKey.signature, id: number)
+        if RegisterEventHotKey(UInt32(code), held, id, GetApplicationEventTarget(), 0, &ref) == noErr, let ref { refs.append(ref); taken[code] = kind }
     }
 
     func release() {
         refs.forEach { UnregisterEventHotKey($0) }
         refs = []
-        taken = []
+        taken = [:]
         active = false
     }
 

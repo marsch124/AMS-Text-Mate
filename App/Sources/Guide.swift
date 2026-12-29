@@ -158,6 +158,18 @@ enum GuideData {
 
     /// Newest first. A new version goes at the top.
     static let releases: [Release] = [
+        Release(version: "0.3.3", date: "29 December 2026", sections: [
+            ("Fixed", [
+                "Typing over a marked text no longer sets off a button. Before: with the list showing, a plain C made a calendar event and a plain P sent the text to PARAGON, so replacing a marked word with one that began with C or P (or T, D, U, L, W, M, R, N, X, or a number 1–9) did something you never asked for. Now a plain letter or number is just typing: it replaces the marked text and the list goes away.",
+            ]),
+            ("Changed", [
+                "A line's letter now needs Option held: Option + C for Calendar, Option + P for PARAGON, and so on. Before, the plain key was enough.",
+                "A line's number now needs Control and Option held: Control + Option + 3 for the line marked 3. Option alone is not used for numbers, because on a Swedish keyboard Option + a number types @, $, [ and ].",
+                "The small mark at the right of each line shows the keys: it reads \"⌥C\" or \"⌃⌥3\" (was \"C\" or \"3\" in a circle). The same marks stand in Settings › Buttons.",
+                "The list is 264 points wide (was 244), to make room for the longer marks.",
+                "Escape still closes the list, with nothing held. A click on a line works as before.",
+            ]),
+        ]),
         Release(version: "0.3.2", date: "11 December 2026", sections: [
             ("Changed", [
                 "Lexicon stays inside Text Mate. Before: when the exact words had no article (\"pets\"), your browser opened Wikipedia's search page. Now Text Mate asks Wikipedia's search itself and shows the best article in the list (\"pets\" → Pet). When there is really nothing, the line says \"Not in the lexicon\"; the browser never opens.",

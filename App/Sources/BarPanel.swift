@@ -27,7 +27,7 @@ struct BarLine: Identifiable {
     var copied = false
     /// The number key that picks this line (1–9), or none.
     var number: Int?
-    /// The button's own letter key (P, C, T, D, U, L): shown instead of a number.
+    /// The button's own letter key (P, C, T, D, U, L…): shown instead of a number, as "⌥C".
     var letter: String?
 }
 
@@ -101,13 +101,13 @@ struct BarList: View {
                 }
                 .padding(.horizontal, 8).padding(.top, 1)
             }
-            .frame(width: 244)
+            .frame(width: 264)
             if model.expanded && !rest.isEmpty {
                 Rectangle().fill(Palette.edge).frame(width: 0.5).padding(.vertical, 4)
                 VStack(alignment: .leading, spacing: 0) {
                     ForEach(rest) { line in row(line, number: line.number) }
                 }
-                .frame(width: 244, alignment: .topLeading)
+                .frame(width: 264, alignment: .topLeading)
             }
         }
         .padding(.vertical, 5)
@@ -192,11 +192,15 @@ struct BarList: View {
                     .accessibilityIdentifier("bar.flip")
             }
             if let key = line.letter ?? number.map(String.init) {
-                // Press this number to pick the line.
-                Text(key).font(.system(size: 11, weight: .semibold).monospacedDigit())
+                // The keys that pick the line: Option + its letter, or Control + Option + its number
+                // (plain typing replaces the marked text).
+                let mark = line.letter.map { ListKeys.label(letter: $0) } ?? number.map { ListKeys.label(number: $0) } ?? key
+                let words = line.letter.map { ListKeys.words(letter: $0) } ?? number.map { ListKeys.words(number: $0) } ?? key
+                Text(mark).font(.system(size: 11, weight: .semibold).monospacedDigit())
                     .foregroundStyle(.white)
-                    .frame(width: 17, height: 17)
-                    .background(Circle().fill(colour))
+                    .padding(.horizontal, 5).frame(minWidth: 30).frame(height: 17)
+                    .background(Capsule().fill(colour))
+                    .help("\(words) picks this line")
                     .accessibilityIdentifier("bar.number.\(key)")
             }
         }
@@ -227,7 +231,7 @@ final class BarPanel: NSPanel {
     private var growsUp = true
 
     init() {
-        super.init(contentRect: NSRect(x: 0, y: 0, width: 246, height: 100),
+        super.init(contentRect: NSRect(x: 0, y: 0, width: 266, height: 100),
                    styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: true)
         isFloatingPanel = true
         level = .popUpMenu

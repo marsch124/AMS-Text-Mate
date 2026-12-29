@@ -250,7 +250,7 @@ private struct ButtonsPage: View {
             VStack(alignment: .leading, spacing: 4) {
                 Toggle("Lock the order", isOn: $draft.orderLocked).font(.body).toggleStyle(.switch).controlSize(.small)
                     .accessibilityIdentifier("settings.orderLocked")
-                Note("Switch the lock off to drag the buttons into your order, then lock it again. The list shows only the buttons that fit the marked text. Ten buttons have a letter key (P, C, T, D, U, L, W, M, R, N); the first nine others have a number key 1–9.")
+                Note("Switch the lock off to drag the buttons into your order, then lock it again. The list shows only the buttons that fit the marked text. To pick a line with the keyboard, press the keys in its mark: Option + the letter (⌥C), or Control + Option + the number (⌃⌥3). Eleven buttons have a letter (P, C, T, D, U, L, W, M, R, N, X); a button without a letter has its place number while it is among your first nine. Plain typing replaces the marked text.")
                 HStack(spacing: 12) {
                     ForEach(legend, id: \.0) { g, name in
                         HStack(spacing: 4) {
@@ -270,10 +270,11 @@ private struct ButtonsPage: View {
                         Text(id.word).font(.body)
                         Spacer()
                         if let n = id.letter ?? draft.number(of: id).map(String.init) {
-                            Text(n).font(.system(size: 11, weight: .semibold).monospacedDigit())
-                                .foregroundStyle(.white).frame(width: 17, height: 17)
-                                .background(Circle().fill(Palette.group(id.group)))
-                                .help("Press \(n) to pick this button in the list")
+                            let place = id.letter == nil ? draft.number(of: id) : nil
+                            Text(place.map { ListKeys.label(number: $0) } ?? ListKeys.label(letter: n)).font(.system(size: 11, weight: .semibold).monospacedDigit())
+                                .foregroundStyle(.white).padding(.horizontal, 5).frame(minWidth: 30).frame(height: 17)
+                                .background(Capsule().fill(Palette.group(id.group)))
+                                .help("\(place.map { ListKeys.words(number: $0) } ?? ListKeys.words(letter: n)) picks this button in the list")
                                 .accessibilityIdentifier("settings.number.\(id.rawValue)")
                         }
                         Toggle("", isOn: Binding(

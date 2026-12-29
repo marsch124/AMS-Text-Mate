@@ -158,6 +158,13 @@ enum GuideData {
 
     /// Newest first. A new version goes at the top.
     static let releases: [Release] = [
+        Release(version: "0.3.4", date: "29 December 2026", sections: [
+            ("Changed", [
+                "The key mark of a line now stands right beside its words (\"Calendar ⌥C\"), so the eye finds it at once. Before, it stood at the far right edge of the list.",
+                "The key marks are soft: the keys in the line's colour on a light wash of that colour. Before: white keys on the full colour, which was too loud.",
+                "The marks in Settings › Buttons look the same and stand beside the button's name too.",
+            ]),
+        ]),
         Release(version: "0.3.3", date: "29 December 2026", sections: [
             ("Fixed", [
                 "Typing over a marked text no longer sets off a button. Before: with the list showing, a plain C made a calendar event and a plain P sent the text to PARAGON, so replacing a marked word with one that began with C or P (or T, D, U, L, W, M, R, N, X, or a number 1–9) did something you never asked for. Now a plain letter or number is just typing: it replaces the marked text and the list goes away.",

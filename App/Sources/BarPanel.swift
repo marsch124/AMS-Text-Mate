@@ -179,6 +179,20 @@ struct BarList: View {
             } else {
                 Text(line.word).font(.system(size: 14)).foregroundStyle(.primary).lineLimit(1)
             }
+            if let key = line.letter ?? number.map(String.init) {
+                // The keys that pick the line: Option + its letter, or Control + Option + its number
+                // (plain typing replaces the marked text). Right beside the words, so the eye finds it
+                // (0.3.4; before at the far right), and soft: the line's colour on a light wash of it.
+                let mark = line.letter.map { ListKeys.label(letter: $0) } ?? number.map { ListKeys.label(number: $0) } ?? key
+                let words = line.letter.map { ListKeys.words(letter: $0) } ?? number.map { ListKeys.words(number: $0) } ?? key
+                Text(mark).font(.system(size: 11, weight: .medium).monospacedDigit())
+                    .foregroundStyle(colour)
+                    .padding(.horizontal, 5).frame(height: 17)
+                    .background(Capsule().fill(colour.opacity(Palette.keyWash)))
+                    .fixedSize()
+                    .help("\(words) picks this line")
+                    .accessibilityIdentifier("bar.number.\(key)")
+            }
             Spacer(minLength: 0)
             if line.id == "translate", line.answer != nil, !line.copied {
                 Image(systemName: "arrow.left.arrow.right").font(.system(size: 11, weight: .semibold))
@@ -190,18 +204,6 @@ struct BarList: View {
                     .onTapGesture { model.flip() }
                     .help("Translate the other way")
                     .accessibilityIdentifier("bar.flip")
-            }
-            if let key = line.letter ?? number.map(String.init) {
-                // The keys that pick the line: Option + its letter, or Control + Option + its number
-                // (plain typing replaces the marked text).
-                let mark = line.letter.map { ListKeys.label(letter: $0) } ?? number.map { ListKeys.label(number: $0) } ?? key
-                let words = line.letter.map { ListKeys.words(letter: $0) } ?? number.map { ListKeys.words(number: $0) } ?? key
-                Text(mark).font(.system(size: 11, weight: .semibold).monospacedDigit())
-                    .foregroundStyle(.white)
-                    .padding(.horizontal, 5).frame(minWidth: 30).frame(height: 17)
-                    .background(Capsule().fill(colour))
-                    .help("\(words) picks this line")
-                    .accessibilityIdentifier("bar.number.\(key)")
             }
         }
         .padding(.vertical, 4).padding(.horizontal, 10)

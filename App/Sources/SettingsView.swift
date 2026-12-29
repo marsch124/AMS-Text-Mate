@@ -268,15 +268,17 @@ private struct ButtonsPage: View {
                         if !draft.orderLocked { Image(systemName: "line.3.horizontal").foregroundStyle(.secondary).frame(width: 16) }
                         Image(systemName: id.symbol).foregroundStyle(Palette.group(id.group)).frame(width: 20)
                         Text(id.word).font(.body)
-                        Spacer()
                         if let n = id.letter ?? draft.number(of: id).map(String.init) {
+                            // The same soft mark as in the list, right beside the word.
                             let place = id.letter == nil ? draft.number(of: id) : nil
-                            Text(place.map { ListKeys.label(number: $0) } ?? ListKeys.label(letter: n)).font(.system(size: 11, weight: .semibold).monospacedDigit())
-                                .foregroundStyle(.white).padding(.horizontal, 5).frame(minWidth: 30).frame(height: 17)
-                                .background(Capsule().fill(Palette.group(id.group)))
+                            Text(place.map { ListKeys.label(number: $0) } ?? ListKeys.label(letter: n)).font(.system(size: 11, weight: .medium).monospacedDigit())
+                                .foregroundStyle(Palette.group(id.group)).padding(.horizontal, 5).frame(height: 17)
+                                .background(Capsule().fill(Palette.group(id.group).opacity(Palette.keyWash)))
+                                .fixedSize()
                                 .help("\(place.map { ListKeys.words(number: $0) } ?? ListKeys.words(letter: n)) picks this button in the list")
                                 .accessibilityIdentifier("settings.number.\(id.rawValue)")
                         }
+                        Spacer()
                         Toggle("", isOn: Binding(
                             get: { !draft.off.contains(id) },
                             set: { on in

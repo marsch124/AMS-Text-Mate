@@ -19,6 +19,9 @@ enum Palette {
         })
     }
 
+    /// How strong the wash behind a line's key mark is: its group colour at this share (0.3.4; before a full fill).
+    static let keyWash: Double = 0.15
+
     /// The colour of a button group: edit blue, look up orange, work out green, send to purple.
     static func group(_ g: ButtonGroup) -> Color {
         switch g {

@@ -300,3 +300,12 @@ Build 23. His report: "when I select a text and start typing C or P" a calendar 
 - Holding Option or Control alone does not close the list.
 - Typing during the 0.25 s flash after a key pick closes the list and now also cancels the pick (`BarController.pick` checks the list is still up).
 - How it works still says "press the letter or number" (guide updates are paused until 31 December 2026); to be brought up to date then, with the list pictures and "Signs in this app".
+
+## Key marks beside the words, soft (0.3.4, 29 December 2026)
+Build 24. His words on 0.3.3 with a picture of the list: "The shortcut should be closer to the text so that it is easier to locate" and "a bit more transparent or washed out — now it is too 'up your face'".
+- Place: the key mark stands directly after the line's words (8 pt gap, the row's spacing), before the flexible space; the swap button of Translate stays at the far right. Before: after the flexible space, at the right edge. The marks therefore no longer form a column; the 30 pt minimum width of 0.3.3 is gone.
+- Look: keys 11 pt medium in the line's group colour on a capsule filled with that colour at 15 % (`Palette.keyWash`), 5 pt side padding, 17 pt tall, never squeezed (`fixedSize`). Before: white semibold keys on the full colour.
+- Settings › Buttons: the same mark, directly after the button's name (before: at the right, beside the switch).
+- Meaning, keys and hover texts unchanged from 0.3.3. Column width stays 264 pt.
+- Known: on a line that shows an answer of several lines (Lexicon, a long translation, Time zones) the mark stands after the widest line of the answer, on the first line's height, so it can still be near the right edge there. Orange and green keys on their wash are fainter by day than the old white-on-colour (about 3:1); his wish for a soft mark goes first.
+- Seen: the list by day and by night (demo copy). Not seen: Settings › Buttons.

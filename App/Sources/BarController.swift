@@ -14,6 +14,8 @@ final class BarController {
     var ignoreKeysBefore: TimeInterval = 0
 
     private let numbers = NumberKeys()
+    /// Counts the lines picked on this list, so a slow answer knows whether another line was picked after it.
+    private var acts = 0
     private var flipped = false
 
     init(model: AppModel) {
@@ -78,9 +80,26 @@ final class BarController {
         if Paths.looksLikePath(r.text) {
             exists = FileManager.default.fileExists(atPath: Paths.expanded(r.text, home: NSHomeDirectory()))
         }
-        return Context(text: r.text, editable: r.editable,
-                       clipboardHasText: !(NSPasteboard.general.string(forType: .string) ?? "").isEmpty,
-                       misspelled: misspelled, pathExists: exists, speaking: Speaker.shared.isSpeaking)
+        var c = Context(text: r.text, editable: r.editable,
+                        clipboardHasText: !(NSPasteboard.general.string(forType: .string) ?? "").isEmpty,
+                        misspelled: misspelled, pathExists: exists, speaking: Speaker.shared.isSpeaking)
+        c.canCollect = collectable() != nil
+        return c
+    }
+
+    /// The clipboard's text when Collect may add to it: plain text only. A copied file or picture would turn into its
+    /// name, and what a password manager marked as secret or passing is left alone.
+    private func collectable() -> String? {
+        let pb = NSPasteboard.general
+        let types = pb.types ?? []
+        let never: Set<String> = ["org.nspasteboard.ConcealedType", "org.nspasteboard.TransientType", "com.agilebits.onepassword"]
+        // A picture beside real text (Excel, Word and Numbers add one to every copy) is fine; a picture alone is not.
+        let picture = types.contains(.tiff) || types.contains(.png)
+        let document = types.contains(.rtf) || types.contains(.html)
+        guard !types.contains(.fileURL), !picture || document,
+              !types.contains(where: { never.contains($0.rawValue) }),
+              let s = pb.string(forType: .string), !s.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return nil }
+        return s
     }
 
     private func guesses(_ word: String) -> [String] {
@@ -165,8 +184,11 @@ final class BarController {
     private func act(_ line: BarLine) {
         guard let r = reading else { return }
         model.log("act | \(line.isGuess ? "guess" : line.button.rawValue)")
-        if line.isGuess { hide(); replace(with: line.word); return }
+        if line.isGuess { hide(); replace(with: Transform.keepingEdges(of: r.text, around: line.word)); return }
         if line.copied || line.busy { return }
+        // The line as the list shows it now: a second press while it is still looking up does nothing.
+        if let now = panel.model.lines.first(where: { $0.id == line.id }), now.busy || now.copied { return }
+        acts += 1
         if line.button == .lexicon, line.answer != nil, let shown = lexiconShown {   // Lexicon: the whole article in Text Mate's own window
             hide(); let log = model.log; MainActor.assumeIsolated { LexiconWindow.show(entry: shown.entry, lang: shown.lang, picture: shown.picture, log: log) }; return
         }
@@ -188,6 +210,24 @@ final class BarController {
                 BarLine(id: "guess\(i)", button: .spelling, symbol: "arrow.turn.down.right", word: g, isGuess: true, number: i + 1)
             })
         case .search: open(Outgoing.search(r.text)); hide()
+        case .youtube: open(Outgoing.youtube(r.text)); hide()
+        case .images: open(Outgoing.images(r.text)); hide()
+        case .askClaude:
+            // No Claude app on this Mac: the line says so and the list stays, never a click that does nothing.
+            guard let url = Outgoing.askClaude(r.text), NSWorkspace.shared.urlForApplication(toOpen: url) != nil else {
+                model.log("ask claude | no app takes the link")
+                panel.model.update("askClaude") { $0.word = "Claude app not found" }
+                return
+            }
+            open(url); hide()
+        case .cleanLink:
+            guard let clean = CleanLink.clean(r.text), let link = CleanLink.link(r.text) else { return }
+            if r.editable { hide(); replace(with: clean) } else { copy(link, line: line.id) }   // read-only text: the link alone goes on the clipboard
+        case .collect:
+            // The clipboard may have changed since the list came up: checked again.
+            guard let copied = collectable() else { panel.model.update("collect") { $0.word = "Nothing copied to add to" }; return }
+            copy(Collect.joined(copied: copied, adding: r.text), line: line.id)
+        case .otherWords: otherWords(r.text)
         case .openLink: Links.find(in: r.text).forEach { open($0) }; hide()
         case .translate: translate(r.text, flipped: false)
         case .dictionary:
@@ -227,6 +267,46 @@ final class BarController {
         }
     }
 
+
+    /// Other words: asks the word service for words of the same meaning and shows them as lines; a click on one puts
+    /// it in place of the marked word. English only. Never hangs: 4 s, then "No other words found".
+    func otherWords(_ text: String) {
+        let word = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        let shown = panel.model
+        let mine = acts
+        shown.update("otherWords") { $0.busy = true; $0.word = "Looking up…" }
+        model.log("other words | asked | chars=\(word.count)")
+        Task { @MainActor [weak self] in
+            var words: [String] = []
+            if let url = OtherWords.url(for: word) {
+                // 4 seconds for the whole answer, not only between its pieces; nothing is kept on disk.
+                let config = URLSessionConfiguration.ephemeral
+                config.timeoutIntervalForRequest = 4
+                config.timeoutIntervalForResource = 4
+                var req = URLRequest(url: url)
+                req.setValue("AMS Text Mate (Mac)", forHTTPHeaderField: "User-Agent")
+                if let (data, resp) = try? await URLSession(configuration: config).data(for: req), (resp as? HTTPURLResponse)?.statusCode == 200 {
+                    words = OtherWords.parse(data, asked: word)
+                }
+            }
+            // The list was closed or shows something else by now: nothing to do.
+            guard let self, self.panel.model === shown, self.panel.isVisible,
+                  shown.lines.first(where: { $0.id == "otherWords" })?.busy == true else { return }
+            self.model.log("other words | found=\(words.count)")
+            // Another line was picked meanwhile (a translation, the lexicon): its result stays, the words are dropped.
+            guard self.acts == mine else {
+                shown.update("otherWords") { $0.busy = false; $0.word = ButtonID.otherWords.word }
+                return
+            }
+            guard !words.isEmpty else {
+                shown.update("otherWords") { $0.busy = false; $0.word = "No other words found" }
+                return
+            }
+            self.panel.swap(lines: words.enumerated().map { i, w in
+                BarLine(id: "guess\(i)", button: .otherWords, symbol: "arrow.turn.down.right", word: w, isGuess: true, number: i + 1)
+            })
+        }
+    }
 
     /// The entry the Lexicon line shows now: a click opens it in Text Mate's own Lexicon window.
     private var lexiconShown: (entry: Lexicon.Entry, lang: String, picture: NSImage?)?

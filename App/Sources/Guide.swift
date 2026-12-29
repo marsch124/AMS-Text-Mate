@@ -158,6 +158,24 @@ enum GuideData {
 
     /// Newest first. A new version goes at the top.
     static let releases: [Release] = [
+        Release(version: "0.4", date: "29 December 2026", sections: [
+            ("New", [
+                "YouTube (orange, Option + Y): searches YouTube for the marked words in your browser. It shows for words of up to 100 letters.",
+                "Images (orange, Option + I): Google's picture search for the marked words. Same limit of 100 letters.",
+                "Ask Claude (orange, Option + A): opens a new chat in the Claude app with the marked text already in the question box. Nothing is sent until you add your question and press send. Up to 12 000 letters are handed over. Without the Claude app on the Mac the line says \"Claude app not found\".",
+                "Clean link (blue): shows when you mark one web link that carries tracking parts, such as \"?utm_source=…\", \"fbclid\" or YouTube's \"si\". A click puts the clean link in place of the marked one; in text you cannot type in, it is copied.",
+                "Collect (blue): adds the marked text on a new line below what is already copied, so you can mark several pieces one after the other and paste them all in one go. It shows when plain text is copied already; a copied file or picture, or a password from a password manager, is left alone. Pressed twice on the same marking, the piece is added once.",
+                "Other words (blue, Option + O): mark one word in text you can type in. The list shows up to 5 words with the same meaning; a click, or Control + Option + its number, puts that word in place of yours. English only; when there are none it says \"No other words found\".",
+            ]),
+            ("Changed", [
+                "Search has its own letter: Option + S. Before, it had a number (Control + Option + its place, 3 in the first order).",
+                "Sixteen buttons now have a letter key: P, C, T, D, U, L, W, M, R, N, X and the new S, Y, I, A, O. Before: eleven.",
+                "The new buttons stand at the end of your order; you can drag them in Settings › Buttons or switch them off there.",
+            ]),
+            ("Good to know", [
+                "Other words asks the free word service Datamuse over the internet and hands it the one marked word, nothing else. Without internet it says \"No other words found\" after at most 4 seconds.",
+            ]),
+        ]),
         Release(version: "0.3.4", date: "29 December 2026", sections: [
             ("Changed", [
                 "The key mark of a line now stands right beside its words (\"Calendar ⌥C\"), so the eye finds it at once. Before, it stood at the far right edge of the list.",

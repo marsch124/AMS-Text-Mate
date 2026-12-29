@@ -8,6 +8,9 @@ public struct Context {
     public var pathExists: Bool
     /// The Mac is reading a text aloud right now: the Read aloud button shows for any marking, as "Stop reading".
     public var speaking = false
+    /// The clipboard holds plain text that Collect may add to: not a copied file or picture (they would turn into
+    /// their name), and not something a password manager marked as secret.
+    public var canCollect = false
 
     public init(text: String, editable: Bool, clipboardHasText: Bool, misspelled: Bool, pathExists: Bool, speaking: Bool = false) {
         self.speaking = speaking
@@ -68,6 +71,14 @@ public enum Fit {
             case .newMail: return MailAddress.find(text) != nil
             case .lexicon: return Lexicon.fits(text)
             case .paragon, .calendar: return true
+            // Search words, not a page of text: up to 100 letters on one line.
+            case .youtube, .images: return hasLetter && Outgoing.oneLine(text).count <= 100
+            case .askClaude: return hasLetter
+            case .cleanLink: return CleanLink.clean(text) != nil
+            // Plain text must already be copied, or there is nothing to add to.
+            case .collect: return c.canCollect
+            // A click swaps the word, so the text must be one that can be typed in.
+            case .otherWords: return c.editable && oneWord && isPlainWord(trimmed)
             }
         }
         var seen = Set<ButtonID>()

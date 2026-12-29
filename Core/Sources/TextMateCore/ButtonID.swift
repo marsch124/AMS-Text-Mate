@@ -15,6 +15,7 @@ public enum ButtonID: String, CaseIterable, Codable, Sendable {
     case map, parcel, speak
     case newMail
     case lexicon
+    case youtube, images, askClaude, cleanLink, collect, otherWords
 
     public var word: String {
         switch self {
@@ -45,6 +46,12 @@ public enum ButtonID: String, CaseIterable, Codable, Sendable {
         case .speak: return "Read aloud"
         case .newMail: return "New mail"
         case .lexicon: return "Lexicon"
+        case .youtube: return "YouTube"
+        case .images: return "Images"
+        case .askClaude: return "Ask Claude"
+        case .cleanLink: return "Clean link"
+        case .collect: return "Collect"
+        case .otherWords: return "Other words"
         }
     }
 
@@ -77,13 +84,19 @@ public enum ButtonID: String, CaseIterable, Codable, Sendable {
         case .speak: return "speaker.wave.2"
         case .newMail: return "envelope"
         case .lexicon: return "books.vertical"
+        case .youtube: return "play.rectangle"
+        case .images: return "photo"
+        case .askClaude: return "bubble.left.and.text.bubble.right"
+        case .cleanLink: return "scissors"
+        case .collect: return "plus.square.on.square"
+        case .otherWords: return "arrow.left.arrow.right.square"
         }
     }
 
     public var group: ButtonGroup {
         switch self {
-        case .pastePlain, .uppercase, .lowercase, .sortLines, .spelling, .tidy: return .edit
-        case .search, .openLink, .translate, .dictionary, .lexicon, .revealInFinder, .map, .parcel, .speak: return .lookUp
+        case .pastePlain, .uppercase, .lowercase, .sortLines, .spelling, .tidy, .cleanLink, .collect, .otherWords: return .edit
+        case .search, .openLink, .translate, .dictionary, .lexicon, .revealInFinder, .map, .parcel, .speak, .youtube, .images, .askClaude: return .lookUp
         case .calculate, .convert, .currency, .worldClock, .dateInfo, .addUp, .percent, .vat, .count: return .workOut
         case .paragon, .calendar, .newMail: return .sendTo
         }
@@ -105,6 +118,11 @@ public extension ButtonID {
         case .speak: return "R"
         case .newMail: return "N"
         case .lexicon: return "X"
+        case .search: return "S"
+        case .youtube: return "Y"
+        case .images: return "I"
+        case .askClaude: return "A"
+        case .otherWords: return "O"
         default: return nil
         }
     }

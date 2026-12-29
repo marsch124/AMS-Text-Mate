@@ -8,9 +8,10 @@ final class TextMateCoreTests: XCTestCase {
 
     func testFit() {
         XCTAssertEqual(Fit.buttons(for: ctx("  ")), [])
-        XCTAssertEqual(Fit.buttons(for: ctx("Karin")), [.uppercase, .lowercase, .search, .translate, .dictionary, .paragon, .calendar, .lexicon])
+        XCTAssertEqual(Fit.buttons(for: ctx("Karin")), [.uppercase, .lowercase, .search, .translate, .dictionary, .paragon, .calendar, .lexicon, .youtube, .images, .askClaude])
         XCTAssertEqual(Fit.buttons(for: ctx("hello", editable: true, clip: true, miss: true)),
-                       [.pastePlain, .uppercase, .spelling, .search, .translate, .dictionary, .paragon, .calendar, .lexicon])
+                       [.pastePlain, .uppercase, .spelling, .search, .translate, .dictionary, .paragon, .calendar, .lexicon,
+                        .youtube, .images, .askClaude, .otherWords])
         XCTAssertEqual(Fit.buttons(for: ctx("b\na", editable: true)).prefix(2), [.uppercase, .sortLines][...])
         XCTAssertTrue(Fit.buttons(for: ctx("ABC", editable: true)).contains(.lowercase))
         XCTAssertFalse(Fit.buttons(for: ctx("ABC", editable: true)).contains(.uppercase))

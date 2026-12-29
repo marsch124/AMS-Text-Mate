@@ -1,6 +1,14 @@
 import Foundation
 
 public enum Transform {
+    /// `new` in place of a marked word, with the spaces and line breaks the marking had round it: a double click
+    /// often marks the space after a word too, and that space must not be lost.
+    public static func keepingEdges(of marking: String, around new: String) -> String {
+        let lead = marking.prefix(while: { $0.isWhitespace })
+        let tail = marking.dropFirst(lead.count).reversed().prefix(while: { $0.isWhitespace }).reversed()
+        return String(lead) + new + String(tail)
+    }
+
     public static func uppercase(_ s: String) -> String { s.uppercased() }
     public static func lowercase(_ s: String) -> String { s.lowercased() }
 

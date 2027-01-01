@@ -19,8 +19,8 @@ targets:
       path: App/Config/Info.plist
       properties:
         CFBundleDisplayName: AMS Text Mate
-        CFBundleShortVersionString: "0.4"
-        CFBundleVersion: "25"
+        CFBundleShortVersionString: "0.4.1"
+        CFBundleVersion: "26"
         LSUIElement: true
         CFBundleIconFile: AppIcon
         LSApplicationCategoryType: public.app-category.utilities
@@ -29,15 +29,53 @@ targets:
         PRODUCT_NAME: AMS Text Mate
         PRODUCT_BUNDLE_IDENTIFIER: com.schabbauer.AMSTextMate
         SWIFT_VERSION: "5.0"
-        MARKETING_VERSION: "0.4"
-        CURRENT_PROJECT_VERSION: "25"
+        MARKETING_VERSION: "0.4.1"
+        CURRENT_PROJECT_VERSION: "26"
         CODE_SIGN_STYLE: Manual
         CODE_SIGN_IDENTITY: Apple Development
         DEVELOPMENT_TEAM: D24ENP83QQ
         ENABLE_HARDENED_RUNTIME: NO
     dependencies:
       - package: TextMateCore
+  # 0.4.1: two small test targets. Logic tests run without the app (no window); the screen test needs the Mac free.
+  AMSTextMatePickTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources:
+      - App/Sources/SearchPick.swift
+      - Tests/Pick
+    settings:
+      base:
+        SWIFT_VERSION: "5.0"
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: com.schabbauer.AMSTextMate.PickTests
+  AMSTextMateScreenTests:
+    type: bundle.ui-testing
+    platform: macOS
+    sources: [Tests/Screen]
+    dependencies:
+      - target: AMSTextMate
+    settings:
+      base:
+        SWIFT_VERSION: "5.0"
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: com.schabbauer.AMSTextMate.ScreenTests
+        CODE_SIGN_STYLE: Manual
+        CODE_SIGN_IDENTITY: "-"
 schemes:
+  AMS Text Mate Tests:
+    build:
+      targets:
+        AMSTextMatePickTests: [test]
+    test:
+      targets: [AMSTextMatePickTests]
+  AMS Text Mate Screens:
+    build:
+      targets:
+        AMSTextMate: all
+        AMSTextMateScreenTests: [test]
+    test:
+      targets: [AMSTextMateScreenTests]
   AMS Text Mate:
     build:
       targets:

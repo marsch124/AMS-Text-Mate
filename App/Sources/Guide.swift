@@ -158,6 +158,12 @@ enum GuideData {
 
     /// Newest first. A new version goes at the top.
     static let releases: [Release] = [
+        Release(version: "0.4.1", date: "1 January 2027", sections: [
+            (heading: "New: search in the list of cities", items: [
+                "Settings › General › Time zones: Choose cities… opens the list with search on top, ready to type in. Click a city to tick or untick it, Done to close; then Save as before.",
+                "Before: 17 tick boxes in a grid. Now: the button, and under it the chosen cities in one line.",
+            ]),
+        ]),
         Release(version: "0.4", date: "29 December 2026", sections: [
             ("New", [
                 "YouTube (orange, Option + Y): searches YouTube for the marked words in your browser. It shows for words of up to 100 letters.",

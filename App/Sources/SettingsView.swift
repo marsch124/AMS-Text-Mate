@@ -70,6 +70,8 @@ struct SettingsView: View {
     let close: () -> Void
     @State private var page: SettingsPage = .general
     @State private var draft: TextMateSettings
+    /// The city list is open: esc closes the list and ↩ picks there, before they reach the window.
+    @State private var picking = false
 
     init(model: AppModel, quit: @escaping () -> Void, close: @escaping () -> Void) {
         self.model = model
@@ -105,7 +107,7 @@ struct SettingsView: View {
 
     @ViewBuilder private var pageView: some View {
         switch page {
-        case .general: GeneralPage(model: model, draft: $draft, quit: quit)
+        case .general: GeneralPage(model: model, draft: $draft, picking: $picking, quit: quit)
         case .buttons: ButtonsPage(draft: $draft)
         case .apps: AppsPage(draft: $draft)
         case .guide: HowItWorksView()
@@ -114,6 +116,7 @@ struct SettingsView: View {
     }
 
     private func save() {
+        guard !picking else { return }
         let loginChanged = draft.openAtLogin != model.settings.openAtLogin
         model.save(draft)
         if loginChanged && !AppModel.isDemo { KeeperJob.apply(wanted: draft.openAtLogin) }
@@ -121,6 +124,7 @@ struct SettingsView: View {
     }
 
     private func cancel() {
+        guard !picking else { picking = false; return }
         draft = model.settings
         close()
     }
@@ -172,6 +176,7 @@ private struct Note: View {
 private struct GeneralPage: View {
     @ObservedObject var model: AppModel
     @Binding var draft: TextMateSettings
+    @Binding var picking: Bool
     let quit: () -> Void
 
     var body: some View {
@@ -190,19 +195,15 @@ private struct GeneralPage: View {
                 Divider()
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Time zones: show the time in").font(.body)
-                    Note("Mark a time like \"3 pm EST\", \"6 p.m. Pacific\" or \"15:00 New York\"; the list shows it in the cities ticked here.")
-                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 130), alignment: .leading)], alignment: .leading, spacing: 2) {
-                        ForEach(WorldClock.cities, id: \.name) { c in
-                            Toggle(c.name, isOn: Binding(
-                                get: { draft.clockCities.contains(c.name) },
-                                set: { on in
-                                    if on { if !draft.clockCities.contains(c.name) { draft.clockCities.append(c.name) } }
-                                    else { draft.clockCities.removeAll { $0 == c.name } }
-                                }))
-                            .toggleStyle(.checkbox)
-                            .accessibilityIdentifier("settings.city.\(c.name)")
-                        }
+                    Note("Mark a time like \"3 pm EST\", \"6 p.m. Pacific\" or \"15:00 New York\"; the list shows it in the cities chosen here.")
+                    SearchPickButton(items: WorldClock.cities.map { PickItem(id: $0.name, name: $0.name) },
+                                     chosen: Set(draft.clockCities), several: true, label: "Choose cities…", tint: Palette.general,
+                                     key: "settings.cities", isOpen: $picking) { name in
+                        draft.clockCities = WorldClock.toggled(name, in: draft.clockCities)
                     }
+                    Text(draft.clockCities.isEmpty ? "No city chosen." : draft.clockCities.joined(separator: ", "))
+                        .font(.body).fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("settings.cities.shown")
                 }
                 Divider()
                 if model.trusted {

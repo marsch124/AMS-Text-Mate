@@ -9,6 +9,10 @@ public struct ClockCity: Equatable, Sendable {
 
 /// "15:00", "3 pm New York" → the same moment in the user's cities.
 public enum WorldClock {
+    /// A city chosen or taken out: a newly chosen one goes last, the others keep their order.
+    public static func toggled(_ name: String, in chosen: [String]) -> [String] {
+        chosen.contains(name) ? chosen.filter { $0 != name } : chosen + [name]
+    }
     public static let cities: [ClockCity] = [
         ClockCity(name: "Stockholm", zone: "Europe/Stockholm", aliases: ["norrköping", "norrkoping", "sweden", "vienna", "wien", "berlin", "paris", "cet", "cest"]),
         ClockCity(name: "London", zone: "Europe/London", aliases: ["uk", "gmt", "bst"]),
